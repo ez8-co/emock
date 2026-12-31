@@ -10,7 +10,8 @@ blocks:
       jobs:
         - name: 'Job #1'
           commands:
-            - checkout
+            - git clone --depth 50 --branch "${SEMAPHORE_GIT_BRANCH:-master}" https://github.com/ez8-co/emock.git .
+            - 'if [ -n "$SEMAPHORE_GIT_SHA" ]; then git checkout "$SEMAPHORE_GIT_SHA"; fi'
             - cmake .
             - make -j8
             - sudo make install
