@@ -62,3 +62,8 @@ tests/ut/*.cpp
 *.ipch
 *.user
 *.opendb
+
+# Local build & deployment folders
+build/
+build_audit/
+.vercel/

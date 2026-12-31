@@ -4,69 +4,81 @@
 
    This library is released under the Apache License, Version 2.0.
    Please see LICENSE file or visit https://github.com/ez8-co/emock for details.
-
-   mockcpp is a C/C++ mock framework.
-   Copyright [2008] [Darwin Yuan <darwin.yuan@gmail.com>]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-      http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
 ***/
 
 #include <string.h>
 #include <inttypes.h>
+#include <unistd.h>
 #include <sys/mman.h>
+
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
+#include <libkern/OSCacheControl.h>
+#endif
 
 #include "CodeModifier.h"
 
-#define PAGE_ALIGN_BITS  12
-
-//////////////////////////////////////////////////////////////////
-#define PAGE_SIZE   (1 << PAGE_ALIGN_BITS)
-#define ALIGN_TO_PAGE_BOUNDARY(addr) (void*) (((uintptr_t)addr) >> PAGE_ALIGN_BITS << PAGE_ALIGN_BITS)
-//////////////////////////////////////////////////////////////////
-
 EMOCK_NS_START
+
+namespace {
+    inline size_t runtimePageSize()
+    {
+        long ps = ::sysconf(_SC_PAGESIZE);
+        return (ps > 0) ? static_cast<size_t>(ps) : 4096u;
+    }
+}
 
 bool CodeModifier::modify(void *dest, const void *src, size_t size)
 {
-    if(::mprotect(ALIGN_TO_PAGE_BOUNDARY(dest), PAGE_SIZE * 2, PROT_EXEC | PROT_WRITE | PROT_READ ) != 0)
-    {  
-       return false; 
+    const size_t page_size = runtimePageSize();
+    const uintptr_t start = reinterpret_cast<uintptr_t>(dest) & ~(static_cast<uintptr_t>(page_size) - 1u);
+    const uintptr_t end = (reinterpret_cast<uintptr_t>(dest) + size + page_size - 1u) & ~(static_cast<uintptr_t>(page_size) - 1u);
+    const size_t len = static_cast<size_t>(end - start);
+
+#if defined(__APPLE__)
+    // macOS __TEXT pages have max_protection = R|X, so plain mprotect(R|W|X) fails with EACCES.
+    // Request copy-on-write writable protection via mach_vm_protect, patch, invalidate I-cache, then restore R|X.
+    kern_return_t kr = mach_vm_protect(
+        mach_task_self(),
+        static_cast<mach_vm_address_t>(start),
+        static_cast<mach_vm_size_t>(len),
+        FALSE,
+        VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+    if (kr != KERN_SUCCESS)
+    {
+        if (::mprotect(reinterpret_cast<void*>(start), len, PROT_EXEC | PROT_WRITE | PROT_READ) != 0)
+        {
+            return false;
+        }
+    }
+
+    ::memcpy(dest, src, size);
+    sys_icache_invalidate(dest, size);
+
+    mach_vm_protect(
+        mach_task_self(),
+        static_cast<mach_vm_address_t>(start),
+        static_cast<mach_vm_size_t>(len),
+        FALSE,
+        VM_PROT_READ | VM_PROT_EXECUTE);
+    return true;
+#else
+    if (::mprotect(reinterpret_cast<void*>(start), len, PROT_EXEC | PROT_WRITE | PROT_READ) != 0)
+    {
+        return false;
     }
 
     ::memcpy(dest, src, size);
 
-
-#if 0
-	#if BUILD_FOR_X86
-	//(void)memcpy(dest, src, size); // something wrong on linux: after memcpy(or 5 single byte copy),  the 4 bytes following jmp, src is 0x07c951b0, but dest is 0x07b851b0. so use unsigned int *, it works ok.
-	*((unsigned char *)dest) = *((unsigned char *)src);
-	*((unsigned long *)((unsigned long)dest + 1)) = *((unsigned long *)((unsigned long)src + 1));
-	#else
-	*((unsigned char *)dest) = *((unsigned char *)src);
-	*((unsigned char *)((unsigned long)dest + 1)) = *((unsigned char *)((unsigned long)src + 1));
-    // after this line, dest+2 is 0x00c90000, not 0, so change it.
-	*((unsigned char *)((unsigned long)dest + 2)) = *((unsigned char *)((unsigned long)src + 2));
-	*((unsigned char *)((unsigned long)dest + 3)) = *((unsigned char *)((unsigned long)src + 3));
-	*((unsigned char *)((unsigned long)dest + 4)) = *((unsigned char *)((unsigned long)src + 4));
-	*((unsigned char *)((unsigned long)dest + 5)) = *((unsigned char *)((unsigned long)src + 5));
-	*((unsigned long *)((unsigned long)dest + 6)) = *((unsigned long *)((unsigned long)src + 6));
-	#endif
+#if defined(__GNUC__) || defined(__clang__)
+    __builtin___clear_cache(static_cast<char*>(dest), static_cast<char*>(dest) + size);
 #endif
 
-	return true;
+    // Restore W^X (read + execute only) after patching.
+    ::mprotect(reinterpret_cast<void*>(start), len, PROT_READ | PROT_EXEC);
+    return true;
+#endif
 }
 
-
 EMOCK_NS_END
-
-

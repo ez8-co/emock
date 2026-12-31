@@ -24,6 +24,7 @@
 #include <emock/OutputStringStream.h>
 #include <emock/CallerMatcher.h>
 #include <emock/Invocation.h>
+#include <emock/SymbolRetriever.h>
 
 EMOCK_NS_START
 
@@ -36,7 +37,14 @@ CallerMatcher::CallerMatcher(const std::string& name)
 ///////////////////////////////////////////////////////////
 bool CallerMatcher::matches(const Invocation& inv) const 
 {
-    return inv.getNameOfCaller() == nameOfCaller;
+    const std::string actual = inv.getNameOfCaller();
+    if (actual == nameOfCaller) {
+        return true;
+    }
+    if (nameOfCaller.find('*') != std::string::npos || nameOfCaller.find('?') != std::string::npos) {
+        return SymbolRetriever::matchName(actual, nameOfCaller);
+    }
+    return false;
 }
 
 ///////////////////////////////////////////////////////////

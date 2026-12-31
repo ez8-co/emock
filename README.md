@@ -1,6 +1,8 @@
 [English README](./README_en.md)
 
-# EMOCK     [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![Build Status](https://orca-zhang.semaphoreci.com/badges/emock/branches/master.svg?style=shields&key=e50d1d29-31e5-4977-950f-3eff3da05650)](https://orca-zhang.semaphoreci.com/projects/emock) [![Build status](https://ci.appveyor.com/api/projects/status/7a64ewar9yoifug5?svg=true)](https://ci.appveyor.com/project/orca-zhang/emock)
+# EMOCK     [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![CI](https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg)](https://github.com/ez8-co/emock/actions/workflows/ci.yml)  [![Docs](https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat)](https://emock-docs.vercel.app)
+
+> **文档主页 / Documentation:** [https://emock-docs.vercel.app](https://emock-docs.vercel.app)（支持中英文切换）
 
 - EMOCK是基于mockcpp核心改进的下一代C/C++跨平台mock库
   - **【使用简单】** 学习成本低，仅一个宏
@@ -15,10 +17,11 @@
     - 支持C语言声明的函数
   - 支持mock带有异常约束的函数
   - 默认单元测试框架改用gtest
-  - 缺失的caller匹配功能
 
 ## 最新支持
 
+- 支持基于惰性栈回溯 + 地址缓存的 `.caller("func")` / `.caller("Class::method")` / `.caller("Class::*")` 调用方匹配
+- 新增 `emock::verify()` / `emock::reset()` 简洁接口（完全兼容旧版 `GlobalMockObject::verify()` / `reset()`）
 - 统一的`EMOCK`宏（测试虚函数，不再需要用户添加控制反转支持）
 - 支持mock可变参数函数，例如：`int test(int a, ...)`
 - 支持mock重载的成员函数（Windows系统）
@@ -289,7 +292,31 @@
 
 ## 使用手册
 
-- [访问wiki学习如何使用EMOCK（建设中，可以参考网上mockcpp的教程）](https://github.com/ez8-co/emock/wiki)
+- **在线文档站（推荐，支持中英文切换）：[https://emock-docs.vercel.app](https://emock-docs.vercel.app)**
+
+#### 完整 DSL 语法速览
+
+```cpp
+EMOCK(function / &Class::method / "function signature")
+    .stubs() | .defaults() | .expects( never() | once() | exactly(3) | atLeast(3) | atMost(3) )
+    [.caller("caller_name" | "Class::method" | "Class::*")]
+    [.before("some-mocker-id")]
+    [.with( any() | eq(3) | neq(3) | gt(3) | lt(3) | spy(var_out) | checkWith(check_func)
+          | processWith(proc_func) | outBound(var_out [, constraint])
+          | outBoundP(var_out_addr [, var_size] [, constraint])
+          | mirror(var_in_addr, var_size) | smirror(c_str)
+          | contains(str) | startWith(str) | endWith(str) )
+     | .which(index_1_based, constraint)]
+    [.after("some-mocker-id")]
+    [.will( returnValue(1) | repeat(1, 20) | returnObjectList(r1, r2)
+          | invoke(func_stub) | ignoreReturnValue()
+          | increase(from, to) | increase(from) | throws(exception) | die(3) )]
+    [.then(returnValue(2))]
+    [.id("some-mocker-id")];
+
+emock::verify(); // 校验期望（兼容 GlobalMockObject::verify()）
+emock::reset();  // 还原原函数（兼容 GlobalMockObject::reset()）
+```
 
 ## 衷心感谢
 

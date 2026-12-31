@@ -1,13 +1,10 @@
+cmake_minimum_required(VERSION 3.10)
 
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
+project(emock LANGUAGES C CXX)
 
-PROJECT(emock)
+set(EMOCK_XUNIT "STDEXCEPT" CACHE STRING "Test framework failure reporter: STDEXCEPT, gtest, cpputest, cppunit, or testngpp.")
 
-ADD_SUBDIRECTORY(src)
+add_subdirectory(src)
 
-INSTALL(DIRECTORY include/emock DESTINATION include
+install(DIRECTORY include/emock DESTINATION include
         PATTERN ".svn" EXCLUDE)
-
-SET(EMOCK_XUNIT "testngpp" CACHE STRING "Set to gtest/cpputest/cppunit to use other testframeworks.")
-
-

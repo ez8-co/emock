@@ -26,6 +26,7 @@
 
 #include <emock/OutputStringStream.h>
 #include <emock/Invocation.h>
+#include <emock/SymbolRetriever.h>
 #include <emock/types/RefAny.h>
 
 EMOCK_NS_START
@@ -41,6 +42,7 @@ struct InvocationImpl
 {
     std::vector<RefAny> parameters;
     std::string nameOfCaller;
+    bool callerResolved;
 
     std::string toString(void) const;
 
@@ -50,6 +52,7 @@ struct InvocationImpl
 ////////////////////////////////////////////////////////////////
 InvocationImpl::InvocationImpl(const std::string &name)
 : nameOfCaller(name)
+, callerResolved(!name.empty())
 {
 }
 ////////////////////////////////////////////////////////////////
@@ -132,6 +135,11 @@ std::string Invocation::toString(void) const
 
 std::string Invocation::getNameOfCaller() const
 {
+    if (!This->callerResolved)
+    {
+        This->nameOfCaller = SymbolRetriever::getCallerName();
+        This->callerResolved = true;
+    }
     return This->nameOfCaller;
 }
 

@@ -1,6 +1,8 @@
 [简体中文](./README.md)
 
-# What is EMOCK?      [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![Build Status](https://orca-zhang.semaphoreci.com/badges/emock/branches/master.svg?style=shields&key=e50d1d29-31e5-4977-950f-3eff3da05650)](https://orca-zhang.semaphoreci.com/projects/emock) [![Build status](https://ci.appveyor.com/api/projects/status/7a64ewar9yoifug5?svg=true)](https://ci.appveyor.com/project/orca-zhang/emock)
+# What is EMOCK?      [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![CI](https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg)](https://github.com/ez8-co/emock/actions/workflows/ci.yml)  [![Docs](https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat)](https://emock-docs.vercel.app)
+
+> **Documentation Homepage:** [https://emock-docs.vercel.app](https://emock-docs.vercel.app) (English / 中文)
 
 - EMOCK is next generation easy-to-use C++ Mock Library based on mockcpp.
   - **[Easy to Use]** only one MACRO, without extra studies.
@@ -16,10 +18,11 @@
   - support `extern "C"` functions
 - support mocking functions with `throw` specifications
 - change default testing framework to gtest
-- incomplete caller matcher feature
 
 ## Recently supported
 
+- lazy stack-backtrace `.caller("func")` / `.caller("Class::method")` / `.caller("Class::*")` matcher with return-address caching
+- `emock::verify()` / `emock::reset()` shorthand (fully compatible with `GlobalMockObject::verify()` / `reset()`)
 - all-in-one `EMOCK` macro (no-need to do IoC for virtual member functions)
 - support mocking variadic function, e.g. `int test(int a, ...)`
 - support mocking overloaded member functions under Windows
@@ -270,9 +273,33 @@
           .expects(never()); // won't be called
   ```
 
-## Manual
+## Documentation & Manual
 
-- [Visit wiki to see how to use EMOCK](https://github.com/ez8-co/emock/wiki)
+- **Interactive Documentation Site (EN / 中文): [https://emock-docs.vercel.app](https://emock-docs.vercel.app)**
+
+#### Full DSL Cheat Sheet
+
+```cpp
+EMOCK(function / &Class::method / "function signature")
+    .stubs() | .defaults() | .expects( never() | once() | exactly(3) | atLeast(3) | atMost(3) )
+    [.caller("caller_name" | "Class::method" | "Class::*")]
+    [.before("some-mocker-id")]
+    [.with( any() | eq(3) | neq(3) | gt(3) | lt(3) | spy(var_out) | checkWith(check_func)
+          | processWith(proc_func) | outBound(var_out [, constraint])
+          | outBoundP(var_out_addr [, var_size] [, constraint])
+          | mirror(var_in_addr, var_size) | smirror(c_str)
+          | contains(str) | startWith(str) | endWith(str) )
+     | .which(index_1_based, constraint)]
+    [.after("some-mocker-id")]
+    [.will( returnValue(1) | repeat(1, 20) | returnObjectList(r1, r2)
+          | invoke(func_stub) | ignoreReturnValue()
+          | increase(from, to) | increase(from) | throws(exception) | die(3) )]
+    [.then(returnValue(2))]
+    [.id("some-mocker-id")];
+
+emock::verify(); // Verify expectations (alias for GlobalMockObject::verify())
+emock::reset();  // Restore original functions (alias for GlobalMockObject::reset())
+```
 
 ## Thanks
 

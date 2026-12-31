@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMOCK Docs — Non-Intrusive C/C++ Mocking</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="#overview">
+        <span class="brand-mark">E</span>
+        <span>EMOCK</span>
+        <span class="brand-badge">C/C++ Docs</span>
+      </a>
+      <nav class="top-nav">
+        <a class="top-link" href="#quickstart"><span data-lang="en">Quickstart</span><span data-lang="zh">快速上手</span></a>
+        <a class="top-link" href="#cookbook"><span data-lang="en">Usage</span><span data-lang="zh">实战用法</span></a>
+        <a class="top-link" href="#callers-ordering"><span data-lang="en">Ordering &amp; Callers</span><span data-lang="zh">顺序与调用方</span></a>
+        <a class="top-link" href="#reference"><span data-lang="en">API Reference</span><span data-lang="zh">完整参考</span></a>
+        <a class="top-link" href="#inline-optimization"><span data-lang="en">Inline &amp; -O2</span><span data-lang="zh">内联与优化</span></a>
+      </nav>
+    </div>
+
+    <div class="top-actions">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="nav-search" class="search-input" type="search" placeholder="Filter docs..." />
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language switch">
+        <button class="lang-btn active" data-set-lang="en" type="button">EN</button>
+        <button class="lang-btn" data-set-lang="zh" type="button">中文</button>
+      </div>
+      <button id="theme-toggle" class="btn-icon" type="button">Dark</button>
+      <a class="top-link" href="https://github.com/ez8-co/emock" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Docling-style Left Sidebar -->
+    <aside class="sidebar">
+      <div class="nav-group">
+        <div class="nav-title"><span data-lang="en">Getting Started</span><span data-lang="zh">入门指南</span></div>
+        <a class="nav-item active" href="#overview"><span data-lang="en">Overview</span><span data-lang="zh">概览</span></a>
+        <a class="nav-item" href="#installation"><span data-lang="en">Installation &amp; CMake</span><span data-lang="zh">安装与 CMake 集成</span></a>
+        <a class="nav-item" href="#quickstart"><span data-lang="en">60-Second Quickstart</span><span data-lang="zh">60 秒快速上手</span></a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-title"><span data-lang="en">Core Usage &amp; DSL</span><span data-lang="zh">核心用法与语法</span></div>
+        <a class="nav-item" href="#cookbook"><span data-lang="en">Mocking Cookbook (7 Types)</span><span data-lang="zh">7 类函数 Mock 实战</span></a>
+        <a class="nav-item" href="#dsl-grammar"><span data-lang="en">Builder Chain &amp; Modes</span><span data-lang="zh">链式语法与三种模式</span></a>
+        <a class="nav-item" href="#callers-ordering"><span data-lang="en">Ordering, IDs &amp; Callers</span><span data-lang="zh">调用顺序、ID 与 Caller</span></a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-title"><span data-lang="en">API Reference</span><span data-lang="zh">API 完整参考</span></div>
+        <a class="nav-item" href="#ref-cardinality"><span data-lang="en">Cardinality Matchers</span><span data-lang="zh">调用次数约束</span></a>
+        <a class="nav-item" href="#ref-matchers"><span data-lang="en">Argument Matchers</span><span data-lang="zh">参数匹配器</span></a>
+        <a class="nav-item" href="#ref-out-spy"><span data-lang="en">Out-Params, Spy &amp; Hooks</span><span data-lang="zh">出参回写、Spy 与回调</span></a>
+        <a class="nav-item" href="#ref-stubs"><span data-lang="en">Stubs &amp; Chaining</span><span data-lang="zh">打桩动作与 .then()</span></a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-title"><span data-lang="en">Advanced &amp; Internals</span><span data-lang="zh">进阶与底层原理</span></div>
+        <a class="nav-item" href="#inline-optimization"><span data-lang="en">Inline &amp; Optimized Functions</span><span data-lang="zh">Inline 与被优化函数怎么 Mock</span></a>
+        <a class="nav-item" href="#frameworks"><span data-lang="en">GTest / Catch2 / CppUTest</span><span data-lang="zh">测试框架集成</span></a>
+        <a class="nav-item" href="#architecture"><span data-lang="en">5-Byte Trampoline &amp; Overhead</span><span data-lang="zh">5 字节跳板架构与性能</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Prose Column -->
+    <main class="content">
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <div class="hero">
+          <div class="hero-pills">
+            <span class="pill green"><span data-lang="en">Zero IoC Refactoring</span><span data-lang="zh">零代码侵入 · 无需改虚函数</span></span>
+            <span class="pill blue">Windows · Linux · macOS</span>
+            <span class="pill"><span data-lang="en">5-Byte x64 Short Jump</span><span data-lang="zh">x64 5 字节短跳</span></span>
+            <span class="pill">Apache-2.0</span>
+          </div>
+          <h1>
+            <span data-lang="en">Mock any C or C++ function with one macro — without touching production code.</span>
+            <span data-lang="zh">一行宏 Mock 任意 C/C++ 函数，无需改动业务代码。</span>
+          </h1>
+          <p>
+            <span data-lang="en">
+              <strong>EMOCK</strong> is a zero-dependency, non-intrusive C/C++ mocking framework (evolved from <code>mockcpp</code>)
+              supporting global, C API, variadic, template, static, non-virtual, virtual, private (via symbol string), and overloaded
+              member functions through near-allocated <code>±2 GiB</code> trampolines and exact 5-byte relative jumps.
+            </span>
+            <span data-lang="zh">
+              <strong>EMOCK</strong> 是一个零第三方依赖、非侵入式的 C/C++ Mock 框架（基于 <code>mockcpp</code> 演进），
+              通过 <code>±2 GiB</code> 就近可执行跳板与精确 5 字节相对跳转，原生支持全局函数、C API、变参函数、模板函数、
+              静态函数、普通成员函数、虚函数、重载函数以及按符号名匹配的私有函数。
+            </span>
+          </p>
+          <div class="hero-cta">
+            <a class="btn-primary" href="#quickstart"><span data-lang="en">Get Started in 60s</span><span data-lang="zh">60 秒快速上手</span></a>
+            <a class="btn-secondary" href="#reference"><span data-lang="en">Browse API Reference</span><span data-lang="zh">查看 API 参考</span></a>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val">5 Bytes</div>
+            <div class="stat-lbl"><span data-lang="en">x64 entry patch (−64.3% vs 14 B)</span><span data-lang="zh">x64 入口覆写（比 14 B 减少 64.3%）</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">10.09 µs</div>
+            <div class="stat-lbl"><span data-lang="en">Hook install + reset (Win x64)</span><span data-lang="zh">安装 + 还原平均耗时（Win x64）</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">3.09 µs</div>
+            <div class="stat-lbl"><span data-lang="en">Mocked dispatch (10-run mean)</span><span data-lang="zh">单次 Mock 调度均值（10 轮实测）</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">Zero Deps</div>
+            <div class="stat-lbl"><span data-lang="en">C++ STL + OS VM APIs only</span><span data-lang="zh">仅依赖标准库与系统内存 API</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTALLATION -->
+      <section id="installation">
+        <h2><span data-lang="en">Installation &amp; CMake Integration</span><span data-lang="zh">安装与 CMake 集成</span></h2>
+        <p>
+          <span data-lang="en">Build EMOCK directly with CMake 3.10+ (including CMake 4.x) on Windows, Linux, or macOS:</span>
+          <span data-lang="zh">支持 CMake 3.10+（含 CMake 4.x），在 Windows / Linux / macOS 上直接编译即可：</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>bash / powershell</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>git clone https://github.com/ez8-co/emock.git
+cmake -S emock -B emock/build -DCMAKE_BUILD_TYPE=Release
+cmake --build emock/build --config Release --parallel</code></pre>
+        </div>
+
+        <h3 id="install-cmake"><span data-lang="en">Linking EMOCK in Your Test Target</span><span data-lang="zh">在测试工程中接入 CMake</span></h3>
+        <div class="code-wrap">
+          <div class="code-bar"><span>CMakeLists.txt</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>add_subdirectory(third_party/emock)
+
+add_executable(my_tests test_main.cpp)
+target_include_directories(my_tests PRIVATE third_party/emock/include)
+target_link_libraries(my_tests PRIVATE emock)
+
+if(MSVC)
+  # /vmg: uniform member-function pointers; /Zi + /DEBUG: PDB symbols; /Ob0: prevent inlining in tests
+  target_compile_options(my_tests PRIVATE /vmg /Zi /Ob0)
+  target_compile_definitions(my_tests PRIVATE MSVC_VMG_ENABLED WIN64)
+  target_link_options(my_tests PRIVATE /DEBUG)
+else()
+  # -g: symbol table for SymbolRetriever; -fno-inline: keep test targets hookable
+  target_compile_options(my_tests PRIVATE -g -fno-inline)
+endif()</code></pre>
+        </div>
+
+        <div class="admonition warn">
+          <div class="admonition-title"><span data-lang="en">MSVC Compiler Flags</span><span data-lang="zh">Windows MSVC 必选编译参数</span></div>
+          <span data-lang="en">Always pass <code>/vmg /Zi</code> and linker flag <code>/DEBUG</code> on Windows so member-function pointers have a uniform layout and <code>SymbolRetriever</code> can read PDB entries. Adding <code>/Ob0</code> (or <code>-fno-inline</code> on GCC/Clang) in test builds prevents the compiler from inlining away mock targets.</span>
+          <span data-lang="zh">在 Windows 下请务必给测试目标加上 <code>/vmg /Zi</code> 与链接参数 <code>/DEBUG</code>，用于统一成员函数指针布局并生成 PDB 符号表。测试构建中建议同时开启 <code>/Ob0</code>（GCC/Clang 用 <code>-fno-inline</code>），避免目标函数被编译器内联。</span>
+        </div>
+      </section>
+
+      <!-- QUICKSTART -->
+      <section id="quickstart">
+        <h2><span data-lang="en">60-Second Quickstart</span><span data-lang="zh">60 秒快速上手</span></h2>
+        <p>
+          <span data-lang="en">Include <code>&lt;emock/emock.hpp&gt;</code>, define expectations with <code>EMOCK(...)</code>, execute the code under test, and finish every test case with <code>emock::verify()</code> and <code>emock::reset()</code> (modern shorthand for <code>GlobalMockObject::verify()</code> / <code>reset()</code>, which remain 100% supported).</span>
+          <span data-lang="zh">只需包含 <code>&lt;emock/emock.hpp&gt;</code>，使用 <code>EMOCK(...)</code> 声明期望行为，执行被测代码，并在用例末尾调用 <code>emock::verify()</code> 与 <code>emock::reset()</code>（旧版 <code>GlobalMockObject::verify()</code> / <code>reset()</code> 同样完全兼容保留）。</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>quickstart.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>#include &lt;emock/emock.hpp&gt;
+#include &lt;cassert&gt;
+
+int fetch_remote_price(int sku_id) {
+    return sku_id * 100; // Production code — untouched!
+}
+
+int main() {
+    EMOCK(fetch_remote_price)
+        .expects(once())
+        .with(eq(42))
+        .will(returnValue(999));
+
+    assert(fetch_remote_price(42) == 999);
+
+    emock::verify(); // Throws if expectation is not satisfied
+    emock::reset();  // Restores original 5 bytes cleanly
+
+    assert(fetch_remote_price(42) == 4200); // Real implementation is back
+    return 0;
+}</code></pre>
+        </div>
+
+        <div class="admonition tip">
+          <div class="admonition-title"><span data-lang="en">Best Practice: RAII Reset Guard</span><span data-lang="zh">最佳实践：用 RAII 守卫确保 reset() 必然执行</span></div>
+          <span data-lang="en">Wrap <code>emock::reset()</code> in a fixture <code>TearDown()</code> or an RAII scope guard so that an early assertion failure never leaves hooks active in the next test case.</span>
+          <span data-lang="zh">如果用例中途断言失败抛异常，未执行的 <code>reset()</code> 会把 Hook 残留到下一个用例。建议在测试夹具的 <code>TearDown()</code> 或局部 RAII 析构器中无条件调用 <code>emock::reset()</code>。</span>
+        </div>
+      </section>
+
+      <!-- COOKBOOK -->
+      <section id="cookbook">
+        <h2><span data-lang="en">Mocking Cookbook (7 Function Types)</span><span data-lang="zh">7 类函数 Mock 实战</span></h2>
+        <p>
+          <span data-lang="en">Click any tab below for copy-pasteable C++ patterns covering every function category supported by EMOCK.</span>
+          <span data-lang="zh">切换下方标签页查看 EMOCK 支持的全部 7 类真实函数 Mock 写法，所有代码均对应真实头文件接口。</span>
+        </p>
+
+        <div class="tab-group">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-global" type="button"><span data-lang="en">Global &amp; C API</span><span data-lang="zh">全局 / C API</span></button>
+            <button class="tab-btn" data-tab="tab-member" type="button"><span data-lang="en">Member + <code>this</code></span><span data-lang="zh">成员函数 + <code>this</code></span></button>
+            <button class="tab-btn" data-tab="tab-virtual" type="button"><span data-lang="en">Virtual (No IoC)</span><span data-lang="zh">虚函数（零改造）</span></button>
+            <button class="tab-btn" data-tab="tab-static" type="button"><span data-lang="en">Static &amp; Template</span><span data-lang="zh">静态 / 模板函数</span></button>
+            <button class="tab-btn" data-tab="tab-overload" type="button"><span data-lang="en">Overloaded</span><span data-lang="zh">重载函数</span></button>
+            <button class="tab-btn" data-tab="tab-variadic" type="button"><span data-lang="en">Variadic (<code>...</code>)</span><span data-lang="zh">变参函数</span></button>
+            <button class="tab-btn" data-tab="tab-symbol" type="button"><span data-lang="en">By Symbol String</span><span data-lang="zh">按符号名（私有函数）</span></button>
+          </div>
+
+          <div id="tab-global" class="tab-panel active">
+            <div class="code-wrap">
+              <div class="code-bar"><span>global_and_c_api.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>EMOCK(add_global)
+    .expects(once())
+    .with(eq(3), eq(4))
+    .will(returnValue(42));
+
+assert(add_global(3, 4) == 42);
+emock::verify();
+emock::reset();</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-member" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>member_with_this.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>struct Calculator {
+    int bias = 321;
+    int add_member(int x) { return bias + x; }
+};
+
+// Rule: for non-static member functions, arg #1 is ALWAYS the live `this` pointer.
+// Use EMOCK_API on custom stub callbacks so calling convention matches x86/x64.
+int EMOCK_API mock_add_member(Calculator* self, int x) {
+    return self-&gt;bias + x + 777;
+}
+
+Calculator calc;
+EMOCK(&amp;Calculator::add_member)
+    .expects(once())
+    .with(eq(&amp;calc), eq(10))   // Match specific object instance, or use `any()`
+    .will(invoke(mock_add_member));
+
+assert(calc.add_member(10) == 1108);
+emock::verify();
+emock::reset();</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-virtual" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>virtual_zero_ioc.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>// No MockDerived subclass, no dependency injection factory required!
+// Remember: arg #1 in `.with(...)` is the implicit `this` pointer.
+Calculator calc;
+EMOCK(&amp;Calculator::compute)
+    .expects(once())
+    .with(any(), eq(5))
+    .will(returnValue(888));
+
+assert(calc.compute(5) == 888);
+emock::verify();
+emock::reset();</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-static" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>static_and_template.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>// Static member functions have NO `this` pointer:
+EMOCK(&amp;Calculator::static_scale)
+    .expects(once())
+    .with(eq(7))
+    .will(returnValue(700));
+
+// Template functions: pass the concrete instantiation:
+EMOCK(clamp_value&lt;int&gt;)
+    .stubs()
+    .will(returnValue(100));</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-overload" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>overloaded_functions.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>// Disambiguate overloads via an explicit function-pointer cast:
+EMOCK((int (Calculator::*)(int, int))&amp;Calculator::overload)
+    .expects(once())
+    .with(any(), eq(2), eq(3))
+    .will(returnValue(55));
+
+// For `const` member overloads, include `const` in the cast:
+EMOCK((int (Calculator::*)(int) const)&amp;Calculator::get_value)
+    .stubs()
+    .will(returnValue(99));</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-variadic" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>variadic_mock.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>int sum_variadic(int count, ...);
+
+EMOCK(sum_variadic)
+    .stubs()
+    .will(returnValue(1234));
+
+assert(sum_variadic(3, 1, 2, 3) == 1234);
+emock::reset();</code></pre>
+            </div>
+          </div>
+
+          <div id="tab-symbol" class="tab-panel">
+            <div class="code-wrap">
+              <div class="code-bar"><span>symbol_string_mock.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>// Mock private / internal functions by symbol name without taking their address!
+// Syntax: "{returnType}[#callingConv# or !]SymbolName"
+//   - `{int}`: return type (defaults to void if omitted)
+//   - `!`: shorthand for EMOCK_API (member / stdcall-compatible)
+//   - `#__stdcall#` / `#__cdecl#`: explicit calling convention
+EMOCK("{int}!MyService::private_helper")
+    .expects(once())
+    .will(returnValue(42));
+
+// For custom / struct return types, use EMOCKX(SignatureType, "SymbolName"):
+EMOCKX(MyResult (*)(int), "internal_compute_result")
+    .stubs()
+    .will(returnValue(MyResult{true}));</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DSL GRAMMAR -->
+      <section id="dsl-grammar">
+        <h2><span data-lang="en">Builder Chain &amp; Three Expectation Modes</span><span data-lang="zh">链式语法与三种模式</span></h2>
+        <p>
+          <span data-lang="en">EMOCK inherits <code>mockcpp</code>'s type-safe fluent builder chain (<code>MockBuilder.h</code>). Clauses must follow this exact compile-time order:</span>
+          <span data-lang="zh">EMOCK 延续了 <code>mockcpp</code> 的类型安全链式构造器（<code>MockBuilder.h</code>），各子句按以下编译期顺序拼接（方括号为可选）：</span>
+        </p>
+
+        <div class="dsl-box">
+          <span class="dsl-step">EMOCK(target)</span><br/>
+          &nbsp;&nbsp;.<span class="dsl-step">expects(cardinality)</span> <span class="dsl-opt">|</span> .<span class="dsl-step">stubs()</span> <span class="dsl-opt">|</span> .<span class="dsl-step">defaults()</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.caller("caller_name")]</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.before("other_id")]</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.with(c1, c2, ..., c12)  |  .which(index1Based, constraint)]</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.after("other_id")]</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.will(stub)]</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.then(stub)]*</span><br/>
+          &nbsp;&nbsp;<span class="dsl-opt">[.id("this_spec_id")]</span>;
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang="en">Mode</span><span data-lang="zh">模式</span></th>
+              <th><span data-lang="en">Semantics</span><span data-lang="zh">语义</span></th>
+              <th><span data-lang="en">Supported Clauses</span><span data-lang="zh">支持的子句</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>.expects(m)</code></td>
+              <td><span data-lang="en">Strict expectation verified on <code>emock::verify()</code>. Fails if invocation count does not match <code>m</code>.</span><span data-lang="zh">严格期望模式：在 <code>emock::verify()</code> 时校验调用次数是否满足 <code>m</code>，不满足则测试失败。</span></td>
+              <td><code>caller</code>, <code>before</code>, <code>with</code>/<code>which</code>, <code>after</code>, <code>will</code>, <code>then</code>, <code>id</code></td>
+            </tr>
+            <tr>
+              <td><code>.stubs()</code></td>
+              <td><span data-lang="en">Permissive stub (0 or more calls). Never fails verification if uncalled.</span><span data-lang="zh">宽松打桩模式：允许调用 0 次或任意次，未被调用也不会报错。</span></td>
+              <td><code>caller</code>, <code>before</code>, <code>with</code>/<code>which</code>, <code>after</code>, <code>will</code>, <code>then</code>, <code>id</code></td>
+            </tr>
+            <tr>
+              <td><code>.defaults()</code></td>
+              <td><span data-lang="en">Lowest-priority fallback rule matched only when no <code>expects()</code> or <code>stubs()</code> rule matches the call.</span><span data-lang="zh">兜底默认规则：优先级最低，仅当没有任何 <code>expects()</code> / <code>stubs()</code> 匹配时才生效。</span></td>
+              <td><code>caller</code>, <code>with</code>/<code>which</code>, <code>will</code>, <code>then</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- CALLERS, ORDERING & DEFAULTS -->
+      <section id="callers-ordering">
+        <h2><span data-lang="en">Ordering, IDs, Defaults &amp; Callers</span><span data-lang="zh">调用顺序、ID 命名、兜底与 Caller 约定</span></h2>
+
+        <h3 id="ord-before-after"><span data-lang="en">1. Enforcing Call Order with <code>.id()</code>, <code>.before()</code>, and <code>.after()</code></span><span data-lang="zh">1. 用 <code>.id()</code> / <code>.before()</code> / <code>.after()</code> 约束跨函数调用顺序</span></h3>
+        <p>
+          <span data-lang="en">Tag any expectation with <code>.id("name")</code>, then constrain another expectation (on the same or a different function) using <code>.before("name")</code> or <code>.after("name")</code>. Note that <code>.before()</code> comes <em>before</em> <code>.with()</code>, while <code>.after()</code> comes <em>after</em> <code>.with()</code>.</span>
+          <span data-lang="zh">通过 <code>.id("标签")</code> 给某条期望命名，再在同函数或跨函数的另一条期望中使用 <code>.before("标签")</code> 或 <code>.after("标签")</code> 强制约束先后顺序。注意链式顺序：<code>.before()</code> 在 <code>.with()</code> 之前，<code>.after()</code> 在 <code>.with()</code> 之后。</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>ordering_example.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Enforce exact lifecycle: db_connect() -&gt; db_query() -&gt; db_close()
+EMOCK(db_connect)
+    .expects(once())
+    .will(returnValue(0))
+    .id("connected");
+
+EMOCK(db_query)
+    .expects(once())
+    .before("closed")          // Must happen before db_close
+    .with(startWith("SELECT"))
+    .after("connected")        // Must happen after db_connect
+    .will(returnValue(1))
+    .id("queried");
+
+EMOCK(db_close)
+    .expects(once())
+    .after("queried")          // Fails immediately if closed before query!
+    .will(returnValue(0))
+    .id("closed");</code></pre>
+        </div>
+
+        <h3 id="ord-defaults"><span data-lang="en">2. Fallback Rules with <code>.defaults()</code></span><span data-lang="zh">2. 用 <code>.defaults()</code> 设置兜底规则与优先级覆盖</span></h3>
+        <p>
+          <span data-lang="en">Combine <code>.defaults()</code> with specific <code>.expects()</code> rules so unexpected arguments still get a safe fallback while critical paths are strictly verified:</span>
+          <span data-lang="zh">将 <code>.defaults()</code> 与特定参数的 <code>.expects()</code> 组合使用：常规请求走兜底返回，关键参数走严格校验。</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>defaults_fallback.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Fallback for all other keys:
+EMOCK(read_config)
+    .defaults()
+    .will(returnValue(std::string("default_val")));
+
+// Specific high-priority expectation overrides default for "timeout":
+EMOCK(read_config)
+    .expects(once())
+    .with(eq(std::string("timeout")))
+    .will(returnValue(std::string("5000")));</code></pre>
+        </div>
+
+        <h3 id="ord-caller"><span data-lang="en">3. Caller Matching with <code>.caller("name")</code></span><span data-lang="zh">3. 调用方过滤：<code>.caller("name")</code></span></h3>
+        <p>
+          <span data-lang="en">Differentiate expectations on the same mocked function by the direct caller's symbol name — supporting free functions, <code>Class::method</code>, and wildcards (<code>*</code> / <code>?</code>). Caller resolution runs <strong>lazily</strong> via stack backtrace only when <code>.caller(...)</code> is attached (zero overhead for normal mocks) and caches resolved return addresses.</span>
+          <span data-lang="zh">按直接调用方的函数名区分同一个被 Mock 函数的不同返回行为，支持全局函数名、<code>Class::method</code> 成员函数名以及通配符（<code>*</code> / <code>?</code>）。底层采用<strong>惰性栈回溯 + 返回地址缓存</strong>（Windows 使用 <code>CaptureStackBackTrace</code> + <code>SymFromAddr</code>，Linux/macOS 使用 <code>backtrace</code> + <code>dladdr</code>），仅在使用 <code>.caller(...)</code> 时触发，普通 Mock 零额外开销。</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>caller_matching.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Free functions + fallback:
+EMOCK(low_level_io)
+    .expects(once())
+    .caller("auth_service_call")
+    .with(eq(1))
+    .will(returnValue(111));
+
+EMOCK(low_level_io)
+    .expects(once())
+    .caller("billing_service_call")
+    .with(eq(1))
+    .will(returnValue(222));
+
+EMOCK(low_level_io)
+    .defaults()
+    .will(returnValue(999));
+
+// Class methods &amp; wildcard matching:
+EMOCK(low_level_io)
+    .expects(once())
+    .caller("CallerService::handle")
+    .will(returnValue(333));
+
+EMOCK(low_level_io)
+    .expects(once())
+    .caller("CallerService::*")
+    .will(returnValue(444));</code></pre>
+        </div>
+        <div class="admonition tip">
+          <div class="admonition-title"><span data-lang="en">Tip: Keep Caller Functions Non-Inlined &amp; Symbols Enabled</span><span data-lang="zh">提示：确保调用方未被内联且保留调试符号</span></div>
+          <span data-lang="en">Compile test builds with <code>/Zi /Ob0</code> + <code>/DEBUG</code> (Windows) or <code>-g -fno-inline</code> (Linux/macOS) so the caller frame has an accurate symbol entry on the stack.</span>
+          <span data-lang="zh">测试编译时请开启 <code>/Zi /Ob0</code> + <code>/DEBUG</code>（Windows）或 <code>-g -fno-inline</code>（Linux/macOS），确保调用方栈帧保留完整符号名且未被内联到上层函数。</span>
+        </div>
+      </section>
+
+      <!-- FULL API REFERENCE -->
+      <section id="reference">
+        <h2><span data-lang="en">Matchers, Cardinality &amp; Stubs Reference</span><span data-lang="zh">Matchers、次数约束与 Stubs 完整参考</span></h2>
+
+        <!-- Cardinality -->
+        <h3 id="ref-cardinality"><span data-lang="en">1. Cardinality Matchers (<code>.expects(...)</code>)</span><span data-lang="zh">1. 调用次数约束（<code>.expects(...)</code>）</span></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>API</th>
+              <th><span data-lang="en">Condition</span><span data-lang="zh">校验条件</span></th>
+              <th><span data-lang="en">Example</span><span data-lang="zh">写法示例</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>once()</code></td><td><span data-lang="en">Called exactly 1 time</span><span data-lang="zh">必须恰好调用 1 次</span></td><td><code>EMOCK(fn).expects(once())</code></td></tr>
+            <tr><td><code>never()</code></td><td><span data-lang="en">Must never be called (0 times)</span><span data-lang="zh">禁止被调用（0 次）</span></td><td><code>EMOCK(fn).expects(never())</code></td></tr>
+            <tr><td><code>exactly(n)</code></td><td><span data-lang="en">Called exactly <code>n</code> times</span><span data-lang="zh">必须恰好调用 <code>n</code> 次</span></td><td><code>EMOCK(fn).expects(exactly(3))</code></td></tr>
+            <tr><td><code>atLeast(n)</code></td><td><span data-lang="en">Called <code>&gt;= n</code> times</span><span data-lang="zh">至少调用 <code>n</code> 次</span></td><td><code>EMOCK(fn).expects(atLeast(2))</code></td></tr>
+            <tr><td><code>atMost(n)</code></td><td><span data-lang="en">Called <code>&lt;= n</code> times</span><span data-lang="zh">至多调用 <code>n</code> 次</span></td><td><code>EMOCK(fn).expects(atMost(5))</code></td></tr>
+          </tbody>
+        </table>
+
+        <!-- Argument Matchers -->
+        <h3 id="ref-matchers"><span data-lang="en">2. Argument Matchers (<code>.with(...)</code> &amp; <code>.which(idx, c)</code>)</span><span data-lang="zh">2. 参数匹配器（<code>.with(...)</code> 与 <code>.which(idx, c)</code>）</span></h3>
+        <p>
+          <span data-lang="en"><code>.with(...)</code> accepts up to 12 positional constraints (omitted trailing arguments default to <code>any()</code>). When a function has many parameters and you only care about the <em>k</em>-th argument (1-based), use <code>.which(k, constraint)</code> instead of writing <code>any(), any(), ...</code>.</span>
+          <span data-lang="zh"><code>.with(...)</code> 最多支持 12 个位置参数（末尾省略的参数默认等价于 <code>any()</code>）。若函数参数很多而你只关心第 <em>k</em> 个参数（从 1 开始计数，非静态成员函数的第 1 位是 <code>this</code>），直接用 <code>.which(k, constraint)</code> 即可。</span>
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>API</th>
+              <th><span data-lang="en">Category</span><span data-lang="zh">类别</span></th>
+              <th><span data-lang="en">Behavior</span><span data-lang="zh">匹配规则</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>any()</code></td><td><span data-lang="en">Wildcard</span><span data-lang="zh">通配</span></td><td><span data-lang="en">Matches any value/pointer</span><span data-lang="zh">匹配任意值或指针</span></td></tr>
+            <tr><td><code>eq(v)</code> / <code>neq(v)</code></td><td><span data-lang="en">Comparison</span><span data-lang="zh">比较</span></td><td><span data-lang="en"><code>arg == v</code> / <code>arg != v</code> (requires <code>operator==</code>)</span><span data-lang="zh">等于 / 不等于 <code>v</code>（支持基本类型及重载了 <code>operator==</code> 的对象）</span></td></tr>
+            <tr><td><code>gt(v)</code> / <code>lt(v)</code></td><td><span data-lang="en">Comparison</span><span data-lang="zh">比较</span></td><td><span data-lang="en"><code>arg &gt; v</code> / <code>arg &lt; v</code></span><span data-lang="zh">严格大于 / 严格小于 <code>v</code></span></td></tr>
+            <tr><td><code>startWith(s)</code></td><td><span data-lang="en">String</span><span data-lang="zh">字符串</span></td><td><span data-lang="en"><code>std::string</code> / C-string starts with prefix <code>s</code></span><span data-lang="zh">字符串以 <code>s</code> 开头</span></td></tr>
+            <tr><td><code>endWith(s)</code></td><td><span data-lang="en">String</span><span data-lang="zh">字符串</span></td><td><span data-lang="en">String ends with suffix <code>s</code></span><span data-lang="zh">字符串以 <code>s</code> 结尾</span></td></tr>
+            <tr><td><code>contains(s)</code></td><td><span data-lang="en">String</span><span data-lang="zh">字符串</span></td><td><span data-lang="en">String contains substring <code>s</code></span><span data-lang="zh">字符串包含子串 <code>s</code></span></td></tr>
+            <tr><td><code>smirror(cstr)</code></td><td><span data-lang="en">C-String</span><span data-lang="zh">C 字符串内容</span></td><td><span data-lang="en">Compares C-string contents via <code>strcmp</code> (not pointer address!)</span><span data-lang="zh">按内容（而非指针地址）精确比对 <code>char*</code> / <code>const char*</code></span></td></tr>
+            <tr><td><code>mirror(ptr, size)</code></td><td><span data-lang="en">Memory</span><span data-lang="zh">内存镜像</span></td><td><span data-lang="en">Byte-for-byte <code>memcmp</code> of pointer buffer or struct (<code>size</code> optional for typed <code>T*</code>; GCC also supports <code>mirror(obj)</code>)</span><span data-lang="zh">按字节 <code>memcmp</code> 比较指针指向的内存块或结构体（对 <code>T*</code> 可省略 <code>size</code>）</span></td></tr>
+            <tr><td><code>checkWith(pred)</code></td><td><span data-lang="en">Predicate</span><span data-lang="zh">自定义断言</span></td><td><span data-lang="en">Accepts a <code>bool (*)(T)</code> function pointer or functor returning <code>bool</code></span><span data-lang="zh">传入 <code>bool (*)(T)</code> 函数或仿函数，返回 <code>true</code> 即匹配成功</span></td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>matchers_showcase.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>bool is_valid_port(int p) { return p &gt;= 1024 &amp;&amp; p &lt;= 65535; }
+
+struct Header { uint32_t magic; uint16_t flags; };
+Header expected_hdr{0xABCD, 1};
+
+// Match C-string content, custom predicate, and struct memory bytes:
+EMOCK(send_packet)
+    .expects(once())
+    .with(smirror("POST"), checkWith(is_valid_port), mirror(&amp;expected_hdr, sizeof(Header)))
+    .will(returnValue(0));
+
+// Only match the 4th parameter of a 6-arg function (1-based index):
+EMOCK(configure_socket)
+    .expects(once())
+    .which(4, gt(1000))
+    .will(returnValue(true));</code></pre>
+        </div>
+
+        <!-- Out-Params, Spy & ProcessWith -->
+        <h3 id="ref-out-spy"><span data-lang="en">3. Out-Parameters, Argument Spies &amp; Custom Processors</span><span data-lang="zh">3. 出参回写、参数捕获（Spy）与自定义处理器</span></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>API</th>
+              <th><span data-lang="en">Purpose</span><span data-lang="zh">用途</span></th>
+              <th><span data-lang="en">Notes</span><span data-lang="zh">说明</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>outBound(val [, constraint])</code></td><td><span data-lang="en">Write to <code>T&amp;</code> reference out-param</span><span data-lang="zh">回写引用类型出参 <code>T&amp;</code></span></td><td><span data-lang="en">Optional <code>constraint</code> validates the incoming value before overwriting</span><span data-lang="zh">可附带入参校验 <code>constraint</code>，通过后再写入 <code>val</code></span></td></tr>
+            <tr><td><code>outBoundP(ptr [, size] [, constraint])</code></td><td><span data-lang="en">Write to <code>T*</code> / <code>void*</code> pointer out-param</span><span data-lang="zh">回写指针缓冲区出参 <code>T*</code> / <code>void*</code></span></td><td><span data-lang="en"><code>size</code> defaults to <code>sizeof(T)</code> for typed pointers; required for <code>void*</code></span><span data-lang="zh">对 <code>T*</code> 默认拷贝 <code>sizeof(T)</code> 字节；对 <code>void*</code> 需显式传 <code>size</code></span></td></tr>
+            <tr><td><code>spy(var)</code></td><td><span data-lang="en">Capture actual argument into <code>var</code></span><span data-lang="zh">将实参值捕获保存到外部变量 <code>var</code></span></td><td><span data-lang="en">Inspect complex arguments after the call finishes</span><span data-lang="zh">适合调用后再用 GTest/assert 做细粒度检查</span></td></tr>
+            <tr><td><code>processWith(proc)</code></td><td><span data-lang="en">Run custom callback on argument</span><span data-lang="zh">对实参执行自定义处理函数</span></td><td><span data-lang="en">Accepts <code>void (*)(T)</code> or functor; useful for mutating buffers or logging</span><span data-lang="zh">接收 <code>void (*)(T)</code> 或仿函数，可用于修改缓冲区或记录日志</span></td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>outbound_and_spy.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// 1. Pointer out-parameter + input constraint (e.g. C recv / fill_buffer)
+char fake_payload[] = "OK:200";
+int captured_fd = -1;
+
+EMOCK(read_from_fd)
+    .expects(once())
+    .with(spy(captured_fd), outBoundP(fake_payload, sizeof(fake_payload)), gt(0))
+    .will(returnValue((int)sizeof(fake_payload)));
+
+char buf[32] = {};
+int n = read_from_fd(7, buf, sizeof(buf));
+assert(n == 7 &amp;&amp; captured_fd == 7 &amp;&amp; std::string(buf) == "OK:200");
+
+// 2. Reference out-parameter (T&amp;) with pre-check constraint
+EMOCK(parse_port)
+    .expects(once())
+    .with(eq(std::string("8080")), outBound(8080, eq(0))) // expect initial 0, then write 8080
+    .will(returnValue(true));</code></pre>
+        </div>
+
+        <!-- Stubs & Chaining -->
+        <h3 id="ref-stubs"><span data-lang="en">4. Stubs &amp; Sequential Chaining (<code>.will(...)</code> / <code>.then(...)</code>)</span><span data-lang="zh">4. 打桩动作与序列链式调用（<code>.will()</code> / <code>.then()</code>）</span></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>API</th>
+              <th><span data-lang="en">Action</span><span data-lang="zh">执行动作</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>returnValue(v)</code></td><td><span data-lang="en">Return value <code>v</code></span><span data-lang="zh">返回固定值 <code>v</code></span></td></tr>
+            <tr><td><code>returnObjectList(v1, ..., v12)</code></td><td><span data-lang="en">Return up to 12 values sequentially across consecutive calls</span><span data-lang="zh">按调用顺序依次返回最多 12 个值</span></td></tr>
+            <tr><td><code>repeat(v, n)</code></td><td><span data-lang="en">Return <code>v</code> for the next <code>n</code> calls, then advance to <code>.then(...)</code></span><span data-lang="zh">连续 <code>n</code> 次返回 <code>v</code>，之后自动切换到下一个 <code>.then(...)</code></span></td></tr>
+            <tr><td><code>increase(from [, to])</code></td><td><span data-lang="en">Return auto-incrementing values starting at <code>from</code> (optionally capped at <code>to</code>)</span><span data-lang="zh">从 <code>from</code> 起每次调用自动递增返回（可选上限 <code>to</code>）</span></td></tr>
+            <tr><td><code>invoke(fn)</code></td><td><span data-lang="en">Delegate execution to custom C/C++ stub function <code>fn</code></span><span data-lang="zh">转发给自定义替代函数 <code>fn</code> 执行（成员函数需加 <code>EMOCK_API</code> 且首参为 <code>this</code>）</span></td></tr>
+            <tr><td><code>throws(ex)</code></td><td><span data-lang="en">Throw C++ exception object <code>ex</code></span><span data-lang="zh">抛出指定 C++ 异常对象 <code>ex</code></span></td></tr>
+            <tr><td><code>die(code = 0)</code></td><td><span data-lang="en">Terminate process with exit status <code>code</code> (for death tests)</span><span data-lang="zh">以退出码 <code>code</code> 终止进程（用于死亡测试）</span></td></tr>
+            <tr><td><code>ignoreReturnValue()</code></td><td><span data-lang="en">Ignore return value (useful for void-like or chained stubs)</span><span data-lang="zh">忽略返回值</span></td></tr>
+            <tr><td><code>.then(stub)</code></td><td><span data-lang="en">Chain additional sequential stubs after <code>.will(...)</code></span><span data-lang="zh">在 <code>.will(...)</code> 后串联后续调用的行为</span></td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>stubs_chaining.cpp</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Retry logic test: fail twice with EAGAIN, then succeed, then throw on 4th call
+EMOCK(http_send)
+    .stubs()
+    .will(repeat(-1, 2))
+    .then(returnValue(200))
+    .then(throws(std::runtime_error("connection reset")));
+
+// Auto-incrementing monotonic IDs: 100, 101, 102
+EMOCK(next_sequence_id)
+    .stubs()
+    .will(increase(100, 102));
+
+// Compact sequential list (up to 12 items):
+EMOCK(read_sensor)
+    .stubs()
+    .will(returnObjectList(10, 20, 35, 40));</code></pre>
+        </div>
+      </section>
+
+      <!-- INLINE & OPTIMIZED FUNCTIONS -->
+      <section id="inline-optimization">
+        <h2><span data-lang="en">Can You Mock <code>inline</code> or Compiler-Optimized Functions?</span><span data-lang="zh">Inline 函数与被编译器优化掉的函数有办法 Mock 吗？</span></h2>
+
+        <div class="admonition danger">
+          <div class="admonition-title"><span data-lang="en">Short Honest Answer: Not at Runtime Once Inlined</span><span data-lang="zh">直接结论：一旦被编译器内联或消除，运行时无法直接 Hook</span></div>
+          <span data-lang="en">
+            EMOCK (like <code>mockcpp</code>, Microsoft Detours, and MinHook) works by patching machine instructions at a function's
+            entry address at runtime. If the compiler inlines a function (<code>inline</code>, class-body definitions, <code>constexpr</code>,
+            <code>-O2</code>/<code>/O2</code>, or LTO/WPO), <strong>there is no <code>CALL</code> instruction to that entry address at runtime</strong> —
+            the body has been pasted directly into the caller. Even if an out-of-line copy exists, the caller never jumps to it.
+          </span>
+          <span data-lang="zh">
+            EMOCK（以及 <code>mockcpp</code>、Detours、MinHook 等所有二进制 Hook 框架）的底层原理是在运行时修改目标函数入口地址的机器码。
+            一旦编译器把函数<strong>内联展开</strong>（<code>inline</code>、类内实现、<code>constexpr</code>、<code>-O2</code>/<code>/O2</code> 或 LTO 跨文件优化），
+            调用点处<strong>根本不存在 <code>CALL</code> 指令</strong>，目标函数体已经被直接揉进了调用方。哪怕符号表里还留了一份未内联副本，业务代码也不会跳过去。
+          </span>
+        </div>
+
+        <p>
+          <span data-lang="en">In real C/C++ engineering, you do <strong>not</strong> need to sacrifice production optimization. Use one of the 5 proven strategies below depending on what you control:</span>
+          <span data-lang="zh">但在真实 C/C++ 工程中，完全不需要为了单测牺牲正式发布的性能。按你对代码的控制程度，有 <strong>5 种工程上最实用的解法</strong>：</span>
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang="en">Strategy</span><span data-lang="zh">方案</span></th>
+              <th><span data-lang="en">Applies To</span><span data-lang="zh">适用场景</span></th>
+              <th><span data-lang="en">Production Impact</span><span data-lang="zh">对正式版性能影响</span></th>
+              <th><span data-lang="en">Recommendation</span><span data-lang="zh">推荐度</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Test-only <code>/Ob0</code> / <code>-fno-inline</code></strong></td>
+              <td><span data-lang="en"><code>inline</code> functions, class-body methods, <code>-O2</code> auto-inlining</span><span data-lang="zh"><code>inline</code> 函数、类内实现方法、<code>-O2</code> 自动内联</span></td>
+              <td><span data-lang="en">Zero (only enabled on unit-test target)</span><span data-lang="zh">零影响（仅对单测目标开启）</span></td>
+              <td><span class="tag rec"><span data-lang="en">Best Default</span><span data-lang="zh">首选方案</span></span></td>
+            </tr>
+            <tr>
+              <td><strong>2. Separate TU + disable LTO</strong></td>
+              <td><span data-lang="en">Normal <code>.cpp</code> functions auto-inlined under LTO / <code>/GL</code></span><span data-lang="zh">被跨文件 LTO / <code>/GL</code> 内联的普通 <code>.cpp</code> 函数</span></td>
+              <td><span data-lang="en">Zero (disable LTO in test build only)</span><span data-lang="zh">零影响（仅单测关闭 LTO）</span></td>
+              <td><span class="tag rec"><span data-lang="en">Recommended</span><span data-lang="zh">推荐</span></span></td>
+            </tr>
+            <tr>
+              <td><strong>3. Conditional <code>EMOCK_NOINLINE</code></strong></td>
+              <td><span data-lang="en">Selective hot functions when running tests under <code>-O2</code></span><span data-lang="zh">希望测试本身也跑 <code>-O2</code>，仅对少数关键函数禁内联</span></td>
+              <td><span data-lang="en">Zero (expands to empty outside <code>UNIT_TEST</code>)</span><span data-lang="zh">零影响（非单测编译为空宏）</span></td>
+              <td><span class="tag rec"><span data-lang="en">Clean &amp; Targeted</span><span data-lang="zh">精准可控</span></span></td>
+            </tr>
+            <tr>
+              <td><strong>4. Linker <code>-Wl,--wrap=sym</code></strong></td>
+              <td><span data-lang="en">C / libc / static-lib symbols on Linux/GCC/Clang</span><span data-lang="zh">Linux 下 GCC/Clang 的 C 函数、libc 或静态库符号</span></td>
+              <td><span data-lang="en">Zero (test link flag only)</span><span data-lang="zh">零影响（仅测试链接参数）</span></td>
+              <td><span class="tag"><span data-lang="en">Linux / POSIX</span><span data-lang="zh">Linux 利器</span></span></td>
+            </tr>
+            <tr>
+              <td><strong>5. Thin non-inlined wrapper seam</strong></td>
+              <td><span data-lang="en"><code>constexpr</code>, <code>__forceinline</code>, STL/header-only templates</span><span data-lang="zh"><code>constexpr</code>、<code>__forceinline</code>、STL 头文件模板</span></td>
+              <td><span data-lang="en">1 thin call (or zero via <code>#ifdef</code>)</span><span data-lang="zh">极小（可用宏隔离）</span></td>
+              <td><span class="tag warn"><span data-lang="en">Fallback</span><span data-lang="zh">兜底方案</span></span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>CMakeLists.txt — Solution 1 &amp; 2 (Zero Production Overhead)</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code># Keep your production library at full -O3 / /O2 + LTO.
+# Compile ONLY the unit-test binary with inlining &amp; LTO disabled:
+if(MSVC)
+  target_compile_options(unit_tests PRIVATE /Od /Ob0 /GL- /vmg /Zi)
+  target_link_options(unit_tests PRIVATE /DEBUG /LTCG:OFF)
+else()
+  target_compile_options(unit_tests PRIVATE -O0 -fno-inline -fno-lto -g)
+endif()</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>noinline_seam.hpp — Solution 3 (Test under -O2 selectively)</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>#ifdef UNIT_TEST
+  #if defined(_MSC_VER)
+    #define TEST_NOINLINE __declspec(noinline)
+  #else
+    #define TEST_NOINLINE __attribute__((noinline))
+  #endif
+#else
+  #define TEST_NOINLINE  // Expands to nothing in production!
+#endif
+
+// Hookable even when unit_tests is compiled with /O2 or -O2:
+TEST_NOINLINE int compute_fee(int cents) { return cents / 100; }</code></pre>
+        </div>
+      </section>
+
+      <!-- FRAMEWORKS -->
+      <section id="frameworks">
+        <h2><span data-lang="en">Test Framework Integration</span><span data-lang="zh">主流测试框架集成</span></h2>
+        <p>
+          <span data-lang="en">Select the failure reporter at CMake configure time with <code>-DEMOCK_XUNIT=&lt;MODE&gt;</code>. The default <code>STDEXCEPT</code> mode throws <code>std::exception</code> and works out of the box with Catch2, Doctest, GoogleTest, or custom harnesses.</span>
+          <span data-lang="zh">在 CMake 配置阶段通过 <code>-DEMOCK_XUNIT=&lt;MODE&gt;</code> 选择断言失败上报方式。默认 <code>STDEXCEPT</code> 模式抛出 <code>std::exception</code>，开箱兼容 Catch2、Doctest、GoogleTest 或自定义测试入口。</span>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>CMake configure options</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code># Default (works with Catch2 / Doctest / GTest / standalone):
+cmake -S emock -B build -DEMOCK_XUNIT=STDEXCEPT
+
+# Native GoogleTest integration (reports via ADD_FAILURE):
+cmake -S emock -B build -DEMOCK_XUNIT=gtest -DEMOCK_XUNIT_HOME=/path/to/googletest
+
+# Native CppUTest integration:
+cmake -S emock -B build -DEMOCK_XUNIT=cpputest -DEMOCK_XUNIT_HOME=/path/to/cpputest</code></pre>
+        </div>
+      </section>
+
+      <!-- ARCHITECTURE & OVERHEAD -->
+      <section id="architecture">
+        <h2><span data-lang="en">5-Byte Short-Jump Architecture &amp; Overhead</span><span data-lang="zh">5 字节短跳板架构与实测开销</span></h2>
+        <p>
+          <span data-lang="en">
+            Classic x64 hooking frameworks overwrite <strong>14 bytes</strong> at function entry (<code>FF 25 00 00 00 00 &lt;abs64&gt;</code>),
+            which can spill into an adjacent function when mocking small 6–12 byte getters or thunks.
+            <strong>EMOCK</strong> allocates an executable trampoline page within signed 32-bit relative-jump range (<code>±2 GiB</code>)
+            of the target and patches <strong>only 5 bytes</strong> (<code>E9 &lt;rel32&gt;</code>) — reducing the overwritten footprint by <strong>64.3%</strong>
+            and leaving bytes <code>[5..13]</code> completely untouched.
+          </span>
+          <span data-lang="zh">
+            传统 x64 Hook 框架会在目标函数入口覆写 <strong>14 字节</strong>（<code>FF 25 00 00 00 00 &lt;abs64&gt;</code>），
+            当目标函数本身只有 6–12 字节（例如短 getter 或 thunk）时，容易踩坏紧邻的下一个函数入口。
+            <strong>EMOCK</strong> 在目标地址 <code>±2 GiB</code> 范围内就近申请可执行跳板页，入口仅覆写 <strong>5 字节</strong>
+            （<code>E9 &lt;rel32&gt;</code>），覆写面积减少 <strong>64.3%</strong>，第 <code>[5..13]</code> 字节保持原样。
+          </span>
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang="en">Metric (Windows x64, MSVC 19.50 /O2, 10 runs)</span><span data-lang="zh">实测指标（Win x64，MSVC 19.50 /O2，10 轮）</span></th>
+              <th><span data-lang="en">Mean ± Std</span><span data-lang="zh">均值 ± 标准差</span></th>
+              <th><span data-lang="en">Median [Min, Max]</span><span data-lang="zh">中位数 [最小, 最大]</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span data-lang="en">Unmocked call baseline</span><span data-lang="zh">未 Mock 裸调用基线</span></td>
+              <td>2.36 ± 0.46 ns</td>
+              <td>2.20 [1.82, 3.18] ns</td>
+            </tr>
+            <tr>
+              <td><span data-lang="en">Mocked call dispatch</span><span data-lang="zh">单次 Mock 调度耗时</span></td>
+              <td><strong>3.09 ± 0.26 µs</strong></td>
+              <td>3.03 [2.85, 3.67] µs</td>
+            </tr>
+            <tr>
+              <td><span data-lang="en">Hook install + reset cycle</span><span data-lang="zh">安装 + 还原完整周期</span></td>
+              <td><strong>10.09 ± 0.92 µs</strong></td>
+              <td>9.89 [9.04, 12.54] µs</td>
+            </tr>
+            <tr>
+              <td><span data-lang="en">x64 entry bytes patched</span><span data-lang="zh">x64 入口覆写字节数</span></td>
+              <td class="ok"><span data-lang="en">5 bytes (exact)</span><span data-lang="zh">精确 5 字节</span></td>
+              <td><span data-lang="en">Bytes <code>[5..13]</code> untouched</span><span data-lang="zh">字节 <code>[5..13]</code> 零污染</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- Docling-style Right "On this page" TOC -->
+    <aside class="toc">
+      <div class="toc-title"><span data-lang="en">On this page</span><span data-lang="zh">本页目录</span></div>
+      <a class="toc-link active" href="#overview"><span data-lang="en">Overview</span><span data-lang="zh">概览</span></a>
+      <a class="toc-link" href="#installation"><span data-lang="en">Installation &amp; CMake</span><span data-lang="zh">安装与 CMake</span></a>
+      <a class="toc-link" href="#quickstart"><span data-lang="en">60-Second Quickstart</span><span data-lang="zh">60 秒快速上手</span></a>
+      <a class="toc-link" href="#cookbook"><span data-lang="en">Mocking Cookbook</span><span data-lang="zh">7 类函数实战</span></a>
+      <a class="toc-link" href="#dsl-grammar"><span data-lang="en">Builder Chain &amp; Modes</span><span data-lang="zh">链式语法与模式</span></a>
+      <a class="toc-link" href="#callers-ordering"><span data-lang="en">Ordering &amp; Callers</span><span data-lang="zh">顺序与 Caller</span></a>
+      <a class="toc-link sub" href="#ord-before-after"><code>.id()</code> / <code>.before()</code> / <code>.after()</code></a>
+      <a class="toc-link sub" href="#ord-defaults"><code>.defaults()</code></a>
+      <a class="toc-link sub" href="#ord-caller"><code>.caller()</code></a>
+      <a class="toc-link" href="#reference"><span data-lang="en">API Reference</span><span data-lang="zh">API 完整参考</span></a>
+      <a class="toc-link sub" href="#ref-cardinality"><span data-lang="en">Cardinality</span><span data-lang="zh">次数约束</span></a>
+      <a class="toc-link sub" href="#ref-matchers"><span data-lang="en">Matchers</span><span data-lang="zh">参数匹配器</span></a>
+      <a class="toc-link sub" href="#ref-out-spy"><span data-lang="en">Out-Params &amp; Spy</span><span data-lang="zh">出参与 Spy</span></a>
+      <a class="toc-link sub" href="#ref-stubs"><span data-lang="en">Stubs &amp; .then()</span><span data-lang="zh">打桩与链式</span></a>
+      <a class="toc-link" href="#inline-optimization"><span data-lang="en">Inline &amp; -O2</span><span data-lang="zh">Inline 与优化</span></a>
+      <a class="toc-link" href="#frameworks"><span data-lang="en">Test Frameworks</span><span data-lang="zh">测试框架集成</span></a>
+      <a class="toc-link" href="#architecture"><span data-lang="en">5-Byte Architecture</span><span data-lang="zh">5 字节跳板架构</span></a>
+    </aside>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

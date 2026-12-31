@@ -37,6 +37,9 @@ struct GlobalMockObject
    static HookMockObject instance;
 };
 
+inline void verify() { GlobalMockObject::verify(); }
+inline void reset()  { GlobalMockObject::reset();  }
+
 EMOCK_NS_END
 
 #endif

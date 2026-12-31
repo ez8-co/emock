@@ -4,120 +4,118 @@
 
    This library is released under the Apache License, Version 2.0.
    Please see LICENSE file or visit https://github.com/ez8-co/emock for details.
-
-   mockcpp is a C/C++ mock framework.
-   Copyright [2008] [Darwin Yuan <darwin.yuan@gmail.com>]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-      http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
 ***/
 
 #include <string.h>
+#include <stdint.h>
+#include <limits.h>
 
 #include "JmpCode.h"
 
-#ifdef _MSC_VER // [
-   #ifdef _WIN64 // [
-      typedef unsigned __int64  uintptr_t;
-   #else // _WIN64 ][
-      typedef _W64 unsigned int uintptr_t;
-   #endif // _WIN64 ]
-#else
-   #include <inttypes.h>
-#endif // _MSC_VER ]
+namespace {
 
-const unsigned char jmpCodeTemplate[]  = { 0xE9, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char jmpCodeTemplate[] = { 0xE9, 0x00, 0x00, 0x00, 0x00 };
+
+inline bool isRel32Reachable(const void* from, const void* to)
+{
+   const int64_t delta = static_cast<int64_t>(reinterpret_cast<uintptr_t>(to))
+                       - static_cast<int64_t>(reinterpret_cast<uintptr_t>(from))
+                       - static_cast<int64_t>(sizeof(jmpCodeTemplate));
+   return delta >= INT32_MIN && delta <= INT32_MAX;
+}
 
 inline void set_jmp_code(unsigned char base[], const void* from, const void* to)
 {
-  *(unsigned int*)&base[1] = (unsigned int)((uintptr_t)to - (uintptr_t)from - sizeof(jmpCodeTemplate));
+   const int32_t rel = static_cast<int32_t>(
+       static_cast<int64_t>(reinterpret_cast<uintptr_t>(to))
+     - static_cast<int64_t>(reinterpret_cast<uintptr_t>(from))
+     - static_cast<int64_t>(sizeof(jmpCodeTemplate)));
+   ::memcpy(&base[1], &rel, sizeof(rel));
 }
 
-// FF 25 : JMP /4   jmp absolute indirect
-// bytes 2 ~ 5 : operand of jmp, relative to the memory that recorded the thunk addr. it should be zero.
-// bytes 6 ~ 13 : the absolute addr of thunk.
-const unsigned char jmpCodeTemplateLong[]  =
+// FF 25 00 00 00 00 <abs64> : x64 indirect absolute jump (14 bytes)
+const unsigned char jmpCodeTemplateLong[] =
    { 0xFF, 0x25, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
-inline void set_jmp_code_long(unsigned char base[], const void* from, const void* to)
+inline void set_jmp_code_long(unsigned char base[], const void* to)
 {
- *(uintptr_t *)&base[6] = (uintptr_t)to;
+   const uintptr_t target = reinterpret_cast<uintptr_t>(to);
+   ::memcpy(&base[6], &target, sizeof(target));
 }
 
-static const size_t kMaxAllocationDelta = 0x80000000; // 2GB
+} // namespace
 
 EMOCK_NS_START
 
 #if BUILD_FOR_X64
-   #define JMP_CODE_SIZE sizeof(jmpCodeTemplateLong)
+   #define JMP_CODE_MAX_SIZE sizeof(jmpCodeTemplateLong)
 #elif BUILD_FOR_X86
-   #define JMP_CODE_SIZE sizeof(jmpCodeTemplate)
+   #define JMP_CODE_MAX_SIZE sizeof(jmpCodeTemplate)
 #endif
 
 struct JmpCodeImpl
 {
-   ////////////////////////////////////////////////
    JmpCodeImpl(const void* from, const void* trampoline, const void* to)
+      : m_codeSize(0)
    {
-      if(trampoline) {
+      ::memset(m_code, 0, sizeof(m_code));
+#if BUILD_FOR_X64
+      if (trampoline && isRel32Reachable(from, trampoline))
+      {
          ::memcpy(m_code, jmpCodeTemplate, sizeof(jmpCodeTemplate));
          set_jmp_code(m_code, from, trampoline);
+         m_codeSize = sizeof(jmpCodeTemplate);
       }
-      else if((uintptr_t)to - (uintptr_t)from <= kMaxAllocationDelta) {
+      else if (isRel32Reachable(from, to))
+      {
          ::memcpy(m_code, jmpCodeTemplate, sizeof(jmpCodeTemplate));
          set_jmp_code(m_code, from, to);
-      } else {
-         ::memcpy(m_code, jmpCodeTemplateLong, sizeof(jmpCodeTemplateLong));
-         set_jmp_code_long(m_code, from, to);
+         m_codeSize = sizeof(jmpCodeTemplate);
       }
+      else
+      {
+         ::memcpy(m_code, jmpCodeTemplateLong, sizeof(jmpCodeTemplateLong));
+         set_jmp_code_long(m_code, to);
+         m_codeSize = sizeof(jmpCodeTemplateLong);
+      }
+#elif BUILD_FOR_X86
+      const void* target = trampoline ? trampoline : to;
+      ::memcpy(m_code, jmpCodeTemplate, sizeof(jmpCodeTemplate));
+      set_jmp_code(m_code, from, target);
+      m_codeSize = sizeof(jmpCodeTemplate);
+#endif
    }
 
-   ////////////////////////////////////////////////
-   void*  getCodeData() const
+   void* getCodeData() const
    {
-      return (void*) m_code;
+      return const_cast<unsigned char*>(m_code);
    }
 
-   ////////////////////////////////////////////////
    size_t getCodeSize() const
    {
-      return JMP_CODE_SIZE;
+      return m_codeSize;
    }
 
-   ////////////////////////////////////////////////
-
-   unsigned char m_code[JMP_CODE_SIZE];
+   unsigned char m_code[JMP_CODE_MAX_SIZE];
+   size_t m_codeSize;
 };
 
-///////////////////////////////////////////////////
 JmpCode::JmpCode(const void* from, const void* trampoline, const void* to)
    : This(new JmpCodeImpl(from, trampoline, to))
 {
 }
 
-///////////////////////////////////////////////////
 JmpCode::~JmpCode()
 {
    delete This;
 }
 
-///////////////////////////////////////////////////
 void*
 JmpCode::getCodeData() const
 {
    return This->getCodeData();
 }
 
-///////////////////////////////////////////////////
 size_t
 JmpCode::getCodeSize() const
 {
@@ -125,4 +123,3 @@ JmpCode::getCodeSize() const
 }
 
 EMOCK_NS_END
-

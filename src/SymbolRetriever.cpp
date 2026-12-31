@@ -21,7 +21,6 @@
 	#include <DbgHelp.h>
     #include <vector>
 
-    #pragma message("111111") 
 
     #ifdef _MSC_VER
 	    #pragma comment(lib, "Dbghelp.lib")
@@ -42,9 +41,10 @@
 	#include <unistd.h>
 	#include <cassert>
 	#include <stdio.h>
+	#include <execinfo.h>
+	#include <dlfcn.h>
     #if __APPLE__
         #include <mach-o/dyld.h>
-        #include <mach-o/dyld_images.h>
         #include <mach-o/fat.h>
         #include <mach-o/nlist.h>
         #include <dlfcn.h>
@@ -137,13 +137,41 @@ EMOCK_NS_START
             }
             return ""; // impossible return
         }
+
+        static bool isInternalEmockFrame(const std::string& name) {
+            if (name.empty()) {
+                return true;
+            }
+            if (name.compare(0, 7, "emock::") == 0) {
+                return true;
+            }
+            if (name.find("emock::") != std::string::npos) {
+                return true;
+            }
+            return false;
+        }
+
+        static std::string stripFunctionParams(const std::string& sym) {
+            size_t lp = sym.find('(');
+            if (lp != std::string::npos) {
+                return sym.substr(0, lp);
+            }
+            return sym;
+        }
     }
+
+    bool SymbolRetriever::matchName(const std::string& src, const std::string& pattern) {
+        return MatchString(src.c_str(), pattern.c_str());
+    }
+
+    std::map<void*, std::string> g_callerAddrCache;
 
 #if (_MSC_VER) ||  (__MINGW32__)
 
     std::map<std::pair<ULONG64, std::string>, std::map<int, std::string> > g_symbolCache;
     void SymbolRetriever::reset() {
         g_symbolCache.clear();
+        g_callerAddrCache.clear();
     }
 
     namespace {
@@ -366,9 +394,59 @@ EMOCK_NS_START
         return NULL;
     }
 
+    std::string SymbolRetriever::getCallerName() {
+        void* frames[32] = {0};
+        USHORT captured = CaptureStackBackTrace(0, 32, frames, NULL);
+        if (captured == 0) {
+            return "";
+        }
+
+        bool needDbgHelp = false;
+        for (USHORT i = 0; i < captured; ++i) {
+            if (!frames[i]) continue;
+            std::map<void*, std::string>::const_iterator it = g_callerAddrCache.find(frames[i]);
+            if (it == g_callerAddrCache.end()) {
+                needDbgHelp = true;
+                break;
+            }
+            if (!isInternalEmockFrame(it->second)) {
+                return it->second;
+            }
+        }
+
+        if (needDbgHelp) {
+            DbgHelper dbgHelper;
+            unsigned char symBuf[sizeof(SYMBOL_INFO) + MAX_SYM_NAME * sizeof(char)];
+            PSYMBOL_INFO pSym = reinterpret_cast<PSYMBOL_INFO>(symBuf);
+            for (USHORT i = 0; i < captured; ++i) {
+                if (!frames[i]) continue;
+                std::map<void*, std::string>::const_iterator it = g_callerAddrCache.find(frames[i]);
+                std::string symName;
+                if (it != g_callerAddrCache.end()) {
+                    symName = it->second;
+                } else {
+                    memset(symBuf, 0, sizeof(symBuf));
+                    pSym->SizeOfStruct = sizeof(SYMBOL_INFO);
+                    pSym->MaxNameLen = MAX_SYM_NAME;
+                    DWORD64 disp = 0;
+                    if (SymFromAddr(GetCurrentProcess(), reinterpret_cast<DWORD64>(frames[i]), &disp, pSym)) {
+                        symName = pSym->Name;
+                    }
+                    g_callerAddrCache[frames[i]] = symName;
+                }
+                if (!isInternalEmockFrame(symName)) {
+                    return symName;
+                }
+            }
+        }
+        return "";
+    }
+
 #else
 
-    void SymbolRetriever::reset() {}
+    void SymbolRetriever::reset() {
+        g_callerAddrCache.clear();
+    }
 
     namespace {
         struct ISymbolCheckor
@@ -559,70 +637,54 @@ EMOCK_NS_START
         }
     }
 
-    void symbolRetrieve(ISymbolCheckor* checkor) {
-        char file_name[PATH_MAX] = {0};
-    #if __APPLE__
-        uint32_t size = PATH_MAX;
-        if(_NSGetExecutablePath(&file_name[0], &size) != -1) {
-    #else
-        if(readlink("/proc/self/exe", file_name, PATH_MAX) > 0) {
+    #if !__APPLE__
+        struct PhdrCtx {
+            ISymbolCheckor* checkor;
+            const char* exePath;
+            bool stopped;
+        };
+
+        static int phdrCallback(struct dl_phdr_info* info, size_t, void* data) {
+            PhdrCtx* ctx = static_cast<PhdrCtx*>(data);
+            if (ctx->stopped) return 1;
+            const char* path = (info->dlpi_name && info->dlpi_name[0] != '\0')
+                             ? info->dlpi_name
+                             : ctx->exePath;
+            if (!path || !path[0]) return 0;
+            if (!ctx->checkor->libCheck(path)) return 0;
+            // dlpi_addr is 0 for non-PIE ET_EXEC and the exact runtime load slide for PIE/DSO (ET_DYN).
+            ctx->checkor->setDlBase(static_cast<unsigned long long>(info->dlpi_addr));
+            if (findAddrInElf(path, ctx->checkor)) {
+                if (ctx->checkor->libContinue() == false) {
+                    ctx->stopped = true;
+                    return 1;
+                }
+            }
+            return 0;
+        }
     #endif
-            if(findAddrInElf(file_name, checkor)) {
-                if(checkor->libContinue() == false)
+
+    void symbolRetrieve(ISymbolCheckor* checkor) {
+    #if __APPLE__
+        const uint32_t imgCount = _dyld_image_count();
+        for (uint32_t i = 0; i < imgCount; ++i) {
+            const char* imgName = _dyld_get_image_name(i);
+            if (!imgName || !checkor->libCheck(imgName))
+                continue;
+            // Must set ASLR slide BEFORE scanning Mach-O symbol table!
+            const intptr_t slide = _dyld_get_image_vmaddr_slide(i);
+            checkor->setDlBase(static_cast<unsigned long long>(slide));
+            if (findAddrInElf(imgName, checkor)) {
+                if (checkor->libContinue() == false)
                     return;
             }
         }
-
-    #if __APPLE__
-        task_dyld_info dyld_info;
-        mach_msg_type_number_t count = TASK_DYLD_INFO_COUNT;
-        if (task_info(mach_task_self(), TASK_DYLD_INFO, (task_info_t)&dyld_info, &count)) {
-            return;
-        }
-
-        // Get image array's size and address
-        dyld_all_image_infos *infos = (dyld_all_image_infos *)dyld_info.all_image_info_addr;
-        for (int i = 0; i < infos->infoArrayCount; ++i) {
-            const dyld_image_info *image = infos->infoArray + i;
-            if(checkor->libCheck(image->imageFilePath)) {
-                if(findAddrInElf(image->imageFilePath, checkor)) {
-                    if(checkor->libContinue() == false) {
-                        checkor->setDlBase((unsigned long long)image->imageLoadAddress);
-                        break;
-                    }
-                }
-            }
-        }
     #else
-        FILE* fp = fopen("/proc/self/maps", "r");
-        if(!fp) {
-            EMOCK_REPORT_FAILURE(std::string("Failed to fetch current proc maps of [").append(file_name).append("]").c_str());
-            return;
-        }
-        std::set<std::string> aux_set;
-        aux_set.insert(file_name);
-        while(!feof(fp)) {
-            char buf[PATH_MAX + 100] = {0};
-            if(fgets(buf, sizeof(buf), fp) == 0)
-                break;
-
-            unsigned long begin;
-            sscanf(buf, "%lx-%*[^ ] %*[^ ] %*[^ ] %*[^ ] %*[^ ] %s", &begin, file_name);
-            if(aux_set.count(file_name) == 0) {
-                Dl_info dlinfo;
-                if(dladdr((void*)begin, &dlinfo)) {
-                    if(checkor->libCheck(dlinfo.dli_fname)) {
-                        checkor->setDlBase((unsigned long long)dlinfo.dli_fbase);
-                        if(findAddrInElf(dlinfo.dli_fname, checkor)) {
-                            if(checkor->libContinue() == false)
-                                break;
-                        }
-                    }
-                }
-                aux_set.insert(file_name);
-            }
-        }
-        fclose(fp);
+        char file_name[PATH_MAX] = {0};
+        ssize_t n = readlink("/proc/self/exe", file_name, PATH_MAX - 1);
+        if (n > 0) file_name[n] = '\0';
+        PhdrCtx ctx = { checkor, file_name, false };
+        dl_iterate_phdr(phdrCallback, &ctx);
     #endif
     }
 
@@ -663,6 +725,32 @@ EMOCK_NS_START
             EMOCK_REPORT_FAILURE(std::string("Failed to get address of [").append(matcher).append("], maybe inlined or haven't been overridden in derived class.").c_str());
         }
         return NULL;
+    }
+
+    std::string SymbolRetriever::getCallerName() {
+        void* frames[32] = {0};
+        int captured = backtrace(frames, 32);
+        if (captured <= 0) {
+            return "";
+        }
+        for (int i = 0; i < captured; ++i) {
+            if (!frames[i]) continue;
+            std::map<void*, std::string>::const_iterator it = g_callerAddrCache.find(frames[i]);
+            std::string symName;
+            if (it != g_callerAddrCache.end()) {
+                symName = it->second;
+            } else {
+                Dl_info info;
+                if (dladdr(frames[i], &info) && info.dli_sname) {
+                    symName = stripFunctionParams(getDemangledName(info.dli_sname));
+                }
+                g_callerAddrCache[frames[i]] = symName;
+            }
+            if (!isInternalEmockFrame(symName)) {
+                return symName;
+            }
+        }
+        return "";
     }
 
 #endif
