@@ -41,6 +41,12 @@ struct ApiHookFunctor
 {
 };
 
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+#define EMOCK_HOOK_STACK_ALIGN __attribute__((force_align_arg_pointer))
+#else
+#define EMOCK_HOOK_STACK_ALIGN
+#endif
+
 #define __EMOCK_API_HOOK_FUNCTOR_DEF(n, CallingConvention, VariadicList) \
 template <typename R DECL_TEMPLATE_ARGS(n), unsigned int Seq> \
 struct ApiHookFunctor<R CallingConvention (DECL_ARGS(n) VariadicList), Seq> \
@@ -48,7 +54,7 @@ struct ApiHookFunctor<R CallingConvention (DECL_ARGS(n) VariadicList), Seq> \
 private: \
    typedef R CallingConvention F (DECL_ARGS(n) VariadicList); \
  \
-   static R CallingConvention hook(DECL_PARAMS_LIST(n) VariadicList) \
+   static EMOCK_HOOK_STACK_ALIGN R CallingConvention hook(DECL_PARAMS_LIST(n) VariadicList) \
    { \
       return GlobalMockObject::instance.invoke<R>(apiAddress)("" DECL_REST_PARAMS(n)); \
    } \

@@ -124,7 +124,8 @@ EMOCK_NS_START
                         else if(*pmf_info == ')')
                             if(!--depth) {
                                 ret.append(from, pmf_info - from + 1);
-                                if(std::string(pmf_info + 1) == " const") {
+                                const char* tail = pmf_info + 1;
+                                if(strncmp(tail, " const", 6) == 0 && (tail[6] == '\0' || tail[6] == ' ')) {
                                     ret += " const";
                                 }
                                 break;
@@ -606,10 +607,14 @@ EMOCK_NS_START
                                         char * strtab = (char *)base + symc->stroff;
                                         struct nlist * symtab = (struct nlist *)((char*)base + symc->symoff);
                                         for (int j=0; j < symc->nsyms; ++j) {
-                                            const char* symClsName = strtab + ((struct nlist*)&symtab[j])->n_un.n_strx;
+                                            const struct nlist& sym = symtab[j];
+                                            if ((sym.n_type & N_STAB) != 0 || (sym.n_type & N_TYPE) != N_SECT || !sym.n_value)
+                                                continue;
+                                            const char* symClsName = strtab + sym.n_un.n_strx;
+                                            if (symClsName[0] == '_') ++symClsName;
                                             const char* outterLib = strchr(symClsName, '@');
                                             if(!checkor->symContinue(getDemangledName(outterLib ? std::string(symClsName, outterLib - symClsName).c_str() : symClsName).c_str(),
-                                                                    (uintptr_t)((struct nlist*)&symtab[j])->n_value))
+                                                                    (uintptr_t)sym.n_value))
                                                 return true;
                                         }
                                     }
@@ -629,10 +634,14 @@ EMOCK_NS_START
                                         char * strtab = (char *)base + symc->stroff;
                                         struct nlist_64 * symtab = (struct nlist_64 *)((char*)base + symc->symoff);
                                         for (int j=0; j < symc->nsyms; ++j) {
-                                            const char* symClsName = strtab + ((struct nlist_64*)&symtab[j])->n_un.n_strx;
+                                            const struct nlist_64& sym = symtab[j];
+                                            if ((sym.n_type & N_STAB) != 0 || (sym.n_type & N_TYPE) != N_SECT || !sym.n_value)
+                                                continue;
+                                            const char* symClsName = strtab + sym.n_un.n_strx;
+                                            if (symClsName[0] == '_') ++symClsName;
                                             const char* outterLib = strchr(symClsName, '@');
                                             if(!checkor->symContinue(getDemangledName(outterLib ? std::string(symClsName, outterLib - symClsName).c_str() : symClsName).c_str(),
-                                                                    (uintptr_t)((struct nlist_64*)&symtab[j])->n_value))
+                                                                    (uintptr_t)sym.n_value))
                                                 return true;
                                         }
                                     }

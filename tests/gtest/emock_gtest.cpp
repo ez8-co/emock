@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <emock/emock.hpp>
+#include <stdexcept>
 #include <string>
 
 #ifdef _MSC_VER
@@ -27,6 +28,10 @@ EMOCK_TEST_NOINLINE int auth_caller(int x) {
 
 struct DemoService {
     int bias = 50;
+    EMOCK_TEST_NOINLINE int compute_regular(int x) {
+        if (x == -999999) throw std::runtime_error("unreachable");
+        return bias + x;
+    }
     EMOCK_TEST_NOINLINE int compute_noexcept(int x) noexcept { return bias + x; }
     EMOCK_TEST_NOINLINE int compute_const_noexcept(int x) const noexcept { return bias + x * 2; }
     EMOCK_TEST_NOINLINE int call_io(int x) { int r = low_level_io(x); return r; }
@@ -82,14 +87,14 @@ TEST_F(EmockSuite, LazyCallerMatching) {
 TEST_F(EmockSuite, ConstraintMismatchAutoDiagnostics) {
     DemoService svc;
     // Deliberately forget `any()` for implicit `this` to trigger Auto-Fix Hint!
-    EMOCK(&DemoService::compute_noexcept)
+    EMOCK(&DemoService::compute_regular)
         .expects(once())
         .with(eq(3))
         .will(returnValue(123));
 
     bool caught = false;
     try {
-        svc.compute_noexcept(3);
+        svc.compute_regular(3);
     } catch (const std::exception& ex) {
         caught = true;
         std::string msg = ex.what();

@@ -204,13 +204,14 @@ InvocationMockBuilderGetter mockAPI(const std::string& name, R (*api)(Args..., .
 template <typename R, typename CLS DECL_TEMPLATE_ARGS(n)>\
 InvocationMockBuilderGetter mockAPI(const std::string& name, R (CLS::*api)(DECL_ARGS(n)) noexcept)\
 {\
+    typedef R (CLS::*PlainPMF)(DECL_ARGS(n));\
     union {\
       R (CLS::*pmf)(DECL_ARGS(n)) noexcept;\
       R (EMOCK_API *pf)(CLS* DECL_REST_ARGS(n));\
       void* p;\
     } u;\
     u.pmf = api;\
-    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(api), name);\
+    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(PlainPMF), name);\
     return EMOCK_NS::GlobalMockObject::instance.method\
                  ( name\
                  , u.p\
@@ -238,13 +239,14 @@ MOCKAPI_NOEXCEPT_MEM_FUN_DEF(12)
 template <typename R, typename CLS DECL_TEMPLATE_ARGS(n)>\
 InvocationMockBuilderGetter mockAPI(const std::string& name, R (CLS::*api)(DECL_ARGS(n)) const noexcept)\
 {\
+    typedef R (CLS::*PlainPMF)(DECL_ARGS(n)) const;\
     union {\
       R (CLS::*pmf)(DECL_ARGS(n)) const noexcept;\
       R (EMOCK_API *pf)(const CLS* DECL_REST_ARGS(n));\
       void* p;\
     } u;\
     u.pmf = api;\
-    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(api), name);\
+    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(PlainPMF), name);\
     return EMOCK_NS::GlobalMockObject::instance.method\
                  ( name\
                  , u.p\
