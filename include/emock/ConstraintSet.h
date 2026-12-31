@@ -58,6 +58,8 @@ struct ConstraintSet: public StatelessMatcher
 
     virtual std::string toString() const;
 
+    virtual std::string diagnose(const Invocation& inv) const;
+
     virtual void verify(void);
 
 private:

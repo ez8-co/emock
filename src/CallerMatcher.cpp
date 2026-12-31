@@ -67,5 +67,25 @@ std::string CallerMatcher::toString() const
     return oss.str();
 }
 
+///////////////////////////////////////////////////////////
+std::string CallerMatcher::diagnose(const Invocation& inv) const
+{
+    if (matches(inv)) {
+        return "";
+    }
+    const std::string actual = inv.getNameOfCaller();
+    oss_t oss;
+    oss << "  - Caller mismatch: expected .caller(\"" << nameOfCaller
+        << "\"), actual caller \"" << (actual.empty() ? "<unresolved>" : actual) << "\"\n";
+    if (!actual.empty()) {
+        oss << "    [Auto-Fix] Change to .caller(\"" << actual
+            << "\") or wildcard .caller(\"Class::*\"). "
+            << "If actual is an outer caller (e.g. main), disable tail-call/inlining (/Od /Ob0 or -O0 -fno-inline).\n";
+    } else {
+        oss << "    [Auto-Fix] Ensure debug symbols are enabled (/Zi /DEBUG on MSVC, -g -rdynamic on Linux).\n";
+    }
+    return oss.str();
+}
+
 EMOCK_NS_END
 

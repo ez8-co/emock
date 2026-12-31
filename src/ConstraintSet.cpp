@@ -160,6 +160,53 @@ bool ConstraintSet::matches(const Invocation& inv) const
 }
 
 ////////////////////////////////////////////////////////////
+std::string ConstraintSet::diagnose(const Invocation& inv) const
+{
+    oss_t oss;
+    for (int i = 0; i < (int)This->constraints.size(); ++i)
+    {
+        Constraint* c = This->constraints[i];
+        RefAny& actual = inv.getParameter(i + 1);
+        if (!c->eval(actual))
+        {
+            oss << "  - Arg #" << (i + 1) << " mismatch: expected " << c->toString()
+                << ", got " << (actual.empty() ? std::string("<missing>") : actual.toTypeAndValueString()) << "\n";
+
+            const std::string actualType = actual.empty() ? "" : actual.toTypeString();
+            const std::string expectedStr = c->toString();
+
+            // Auto-fix rule 1: missing implicit `this` pointer shift on non-static member function
+            if (i == 0 && actualType.find('*') != std::string::npos)
+            {
+                RefAny& nextArg = inv.getParameter(2);
+                if (!nextArg.empty() && c->eval(nextArg))
+                {
+                    oss << "    [Auto-Fix] Arg #1 is a pointer (likely implicit 'this' on a non-static member function), "
+                        << "and Arg #2 matches " << expectedStr << ". Shift right with: .with(any(), " << expectedStr << ", ...)\n";
+                }
+            }
+
+            // Auto-fix rule 2: C-string pointer equality vs content comparison
+            if (expectedStr.compare(0, 3, "eq(") == 0 &&
+                actualType.find("char") != std::string::npos &&
+                actualType.find('*') != std::string::npos)
+            {
+                oss << "    [Auto-Fix] eq(const char*) compares pointer addresses, not string content. "
+                    << "Replace " << expectedStr << " with smirror(\"...\").\n";
+            }
+
+            // Auto-fix rule 3: general suggested patch
+            if (!actual.empty())
+            {
+                oss << "    [Suggested Patch] Update Arg #" << (i + 1)
+                    << " constraint (or use .which(" << (i + 1) << ", any()) / eq(" << actual.toString() << ")).\n";
+            }
+        }
+    }
+    return oss.str();
+}
+
+////////////////////////////////////////////////////////////
 std::string ConstraintSet::toString() const
 {
     oss_t oss;

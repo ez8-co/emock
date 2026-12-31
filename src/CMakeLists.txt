@@ -124,21 +124,25 @@ SET(EMOCK_SRCS
 
 IF(${EMOCK_XUNIT} STREQUAL "GTEST" OR ${EMOCK_XUNIT} STREQUAL "gtest")
 
-   IF(NOT DEFINED EMOCK_XUNIT_HOME)
-      MESSAGE(FATAL_ERROR "Please specify EMOCK_XUNIT_HOME as the home path of googletest")
+   IF(EMOCK_GTEST_FETCHED)
+      INCLUDE_DIRECTORIES(BEFORE ${googletest_SOURCE_DIR}/googletest/include)
+   ELSE()
+      IF(NOT DEFINED EMOCK_XUNIT_HOME)
+         MESSAGE(FATAL_ERROR "Please specify EMOCK_XUNIT_HOME as the home path of googletest")
+      ENDIF()
+      FIND_FILE(GTEST_HEADER
+                gtest.h 
+                PATHS ${EMOCK_XUNIT_HOME}/include/gtest 
+                NO_DEFAULT_PATH 
+                NO_CMAKE_ENVIRONMENT_PATH 
+                NO_CMAKE_PATH 
+                NO_SYSTEM_ENVIRONMENT_PATH 
+                NO_CMAKE_SYSTEM_PATH)
+      IF(NOT GTEST_HEADER)
+         MESSAGE(FATAL_ERROR "gtest.h not found in ${EMOCK_XUNIT_HOME}/include/gtest, please specify EMOCK_XUNIT_HOME as the home path of googletest correctly.")
+      ENDIF()
+      INCLUDE_DIRECTORIES(BEFORE ${EMOCK_XUNIT_HOME}/include)
    ENDIF()
-   FIND_FILE(GTEST_HEADER
-             gtest.h 
-             PATHS ${EMOCK_XUNIT_HOME}/include/gtest 
-             NO_DEFAULT_PATH 
-             NO_CMAKE_ENVIRONMENT_PATH 
-             NO_CMAKE_PATH 
-             NO_SYSTEM_ENVIRONMENT_PATH 
-             NO_CMAKE_SYSTEM_PATH)
-   IF(NOT GTEST_HEADER)
-      MESSAGE(FATAL_ERROR "gtest.h not found in ${EMOCK_XUNIT_HOME}/include/gtest, please specify EMOCK_XUNIT_HOME as the home path of googletest correctly.")
-   ENDIF()
-   INCLUDE_DIRECTORIES(BEFORE ${EMOCK_XUNIT_HOME}/include)
    SET(EMOCK_SRCS ${EMOCK_SRCS} ports/failure/gtest_report_failure.cpp)
 
 ELSEIF(${EMOCK_XUNIT} STREQUAL "CppUTest" OR ${EMOCK_XUNIT} STREQUAL "cpputest")

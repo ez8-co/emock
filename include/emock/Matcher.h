@@ -37,6 +37,7 @@ struct Matcher
     virtual void increaseInvoked(const Invocation& inv) = 0;
     virtual void verify() = 0;
     virtual std::string toString() const = 0;
+    virtual std::string diagnose(const Invocation& /*inv*/) const { return ""; }
 
     virtual ~Matcher() {}
 };

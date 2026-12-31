@@ -341,6 +341,12 @@ EMOCK_NS_START
         std::map<ULONG64, std::string> m;
         SymEnumSymbols(GetCurrentProcess(), 0, enumMask.c_str(), symbolsCallbackEx, &m);
         if(!m.empty()) {
+            // Fast path: unique symbol match (handles extern "C", static, and non-overloaded C++ functions directly!)
+            if (m.size() == 1 && argPos == std::string::npos) {
+                std::map<ULONG64, std::string>::iterator only = m.begin();
+                name = only->second;
+                return (void*)only->first;
+            }
             std::map<ULONG64, std::string>::iterator itRet = m.begin();
             std::map<int, std::string>& offsets = g_symbolCache[std::make_pair(0, enumMask)];
             std::map<int, std::string>::const_iterator it;
@@ -360,15 +366,19 @@ EMOCK_NS_START
 				return NULL;
 			}
             // arglist: () -> (void)
-            if(symMatcherWithoutLib[argPos + 1] == ')') {
+            if(argPos != std::string::npos && argPos + 1 < symMatcherWithoutLib.size() && symMatcherWithoutLib[argPos + 1] == ')') {
                 symMatcherWithoutLib.insert(argPos + 1, "void");
             }
             for(it = offsets.begin(); it != offsets.end(); ++it) {
-                // remove mismatch ones
-                if(!MatchString(it->second.c_str(), std::string("__thiscall ")
-													.append(symMatcherWithoutLib)
-													.append(argPos == std::string::npos ? "(*)" : "")
-													.c_str())) {
+                const std::string patThiscall = std::string("__thiscall ")
+                                                    .append(symMatcherWithoutLib)
+                                                    .append(argPos == std::string::npos ? "(*)" : "");
+                const std::string patFree = std::string(symMatcherWithoutLib)
+                                                    .append(argPos == std::string::npos ? "(*)" : "");
+                // remove mismatch ones (accept either __thiscall member or free/C++ function)
+                if(!MatchString(it->second.c_str(), patThiscall.c_str()) &&
+                   !MatchString(it->second.c_str(), patFree.c_str()) &&
+                   !MatchString(it->second.c_str(), symMatcherWithoutLib.c_str())) {
                     m.erase(itRet++);
                 }
                 else {
@@ -510,15 +520,21 @@ EMOCK_NS_START
                 return true;
             }
             bool symContinue(const char* name, unsigned long long addr) {
-                if(MatchString(name, _symMatcher.c_str())) {
+                if(MatchString(name, _symMatcher.c_str()) ||
+                   (_symMatcherExact.size() && MatchString(name, _symMatcherExact.c_str()))) {
                     _symMap.insert(std::make_pair(_dlBase + addr, name));
                 }
                 return true;
             }
 
+            void setExactMatcher(const std::string& exact) {
+                _symMatcherExact = exact;
+            }
+
         private:
             std::string _libMatcher;
             std::string _symMatcher;
+            std::string _symMatcherExact;
             unsigned long long _dlBase;
             std::map<unsigned long long, std::string>& _symMap;
         };
@@ -530,7 +546,8 @@ EMOCK_NS_START
             const Elf_Ehdr* elf_header = (const Elf_Ehdr*)base;
             const Elf_Shdr* elf_section = (const Elf_Shdr*)(base + elf_header->e_shoff);
             for(int i = 0; i < elf_header->e_shnum; ++i) {
-                if(elf_section[i].sh_type != SHT_SYMTAB) {
+                // Scan both SHT_SYMTAB (includes static/internal + extern "C" symbols) and SHT_DYNSYM (stripped .so exports)
+                if(elf_section[i].sh_type != SHT_SYMTAB && elf_section[i].sh_type != SHT_DYNSYM) {
                     continue;
                 }
                 const char* strTab = (const char*)(base + elf_section[elf_section[i].sh_link].sh_offset);
@@ -706,6 +723,10 @@ EMOCK_NS_START
         std::string symMatcher(symMatcherWithoutLib.find('(') == std::string::npos ? symMatcherWithoutLib + "(*)" : symMatcherWithoutLib);
         std::map<unsigned long long, std::string> symMap;
         SymbolMatcher sm(libMatcher, symMatcher, symMap);
+        if (symMatcherWithoutLib.find('(') == std::string::npos) {
+            // Also match extern "C" / unmangled symbols without parameter lists
+            sm.setExactMatcher(symMatcherWithoutLib);
+        }
         symbolRetrieve(&sm);
         if(!symMap.empty()) {
             if(symMap.size() == 1) {

@@ -54,6 +54,7 @@ public:
     const Any& invoke(const Invocation& inv, SelfDescribe* &resultProvider);
 
     std::string toString() const;
+    std::string diagnose(const Invocation& inv) const;
 
 private:
 

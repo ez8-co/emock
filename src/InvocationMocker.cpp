@@ -74,6 +74,7 @@ public:
     void reset();
     void verify();
     std::string toString() const;
+    std::string diagnose(const Invocation& inv) const;
 };
 
 /////////////////////////////////////////////////////////
@@ -247,6 +248,33 @@ bool InvocationMocker::matches(const Invocation& inv) const
 std::string InvocationMocker::toString() const
 {
     return This->toString();
+}
+
+///////////////////////////////////////////////////////////
+std::string InvocationMockerImpl::diagnose(const Invocation& inv) const
+{
+    std::ostringstream ss;
+    for (ConstIterator i = matchers.begin(); i != matchers.end(); ++i)
+    {
+        if (!(*i)->matches(inv))
+        {
+            std::string d = (*i)->diagnose(inv);
+            if (!d.empty())
+            {
+                ss << d;
+            }
+            else
+            {
+                ss << "  - Matcher failed: " << (*i)->toString() << "\n";
+            }
+        }
+    }
+    return ss.str();
+}
+
+std::string InvocationMocker::diagnose(const Invocation& inv) const
+{
+    return This->diagnose(inv);
 }
 
 ///////////////////////////////////////////////////////////

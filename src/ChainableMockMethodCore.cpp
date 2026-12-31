@@ -100,10 +100,12 @@ std::string
 ChainableMockMethodCoreImpl::
 tellNoMatchedExpectation(const Invocation& inv)
 {
+    const std::string diag = mockers.diagnose(inv);
     return std::string("\n")
        + "=====================================\n"
        + std::string("Unexpected invocation: the invocation cannot be found in allowed invoking list.") + "\n" 
        + "Invoked: " + methodName + inv.toString() + "\n"
+       + (diag.empty() ? std::string("") : (std::string("Diagnostics & Auto-Fix Hints:\n") + diag))
        + "Allowed: \n"
        + this->toString()
        + "=====================================\n";

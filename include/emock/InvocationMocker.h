@@ -57,6 +57,7 @@ struct InvocationMocker : public SelfDescribe
     void verify();
 
     std::string toString() const;
+    std::string diagnose(const Invocation& inv) const;
 
 private:
     InvocationMockerImpl* This;

@@ -183,6 +183,93 @@ MOCKAPI_CONST_MEM_FUN_DEF(12)
 
 #undef MOCKAPI_CONST_MEM_FUN_DEF
 
+// C++17+ noexcept function-type support (noexcept is part of the function type in C++17+)
+#if (defined(__cplusplus) && __cplusplus >= 201703L) || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
+
+template <typename R, typename... Args>
+InvocationMockBuilderGetter mockAPI(const std::string& name, R (*api)(Args...) noexcept)
+{
+    typedef R (*PlainFn)(Args...);
+    return mockAPI(name, reinterpret_cast<PlainFn>(api));
+}
+
+template <typename R, typename... Args>
+InvocationMockBuilderGetter mockAPI(const std::string& name, R (*api)(Args..., ...) noexcept)
+{
+    typedef R (*PlainFn)(Args..., ...);
+    return mockAPI(name, reinterpret_cast<PlainFn>(api));
+}
+
+#define MOCKAPI_NOEXCEPT_MEM_FUN_DEF(n)\
+template <typename R, typename CLS DECL_TEMPLATE_ARGS(n)>\
+InvocationMockBuilderGetter mockAPI(const std::string& name, R (CLS::*api)(DECL_ARGS(n)) noexcept)\
+{\
+    union {\
+      R (CLS::*pmf)(DECL_ARGS(n)) noexcept;\
+      R (EMOCK_API *pf)(CLS* DECL_REST_ARGS(n));\
+      void* p;\
+    } u;\
+    u.pmf = api;\
+    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(api), name);\
+    return EMOCK_NS::GlobalMockObject::instance.method\
+                 ( name\
+                 , u.p\
+                 , ApiHookHolderFactory::create<R EMOCK_API (CLS* DECL_REST_ARGS(n))>(u.pf)\
+                 , true);\
+}
+
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(0)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(1)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(2)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(3)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(4)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(5)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(6)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(7)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(8)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(9)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(10)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(11)
+MOCKAPI_NOEXCEPT_MEM_FUN_DEF(12)
+
+#undef MOCKAPI_NOEXCEPT_MEM_FUN_DEF
+
+#define MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(n)\
+template <typename R, typename CLS DECL_TEMPLATE_ARGS(n)>\
+InvocationMockBuilderGetter mockAPI(const std::string& name, R (CLS::*api)(DECL_ARGS(n)) const noexcept)\
+{\
+    union {\
+      R (CLS::*pmf)(DECL_ARGS(n)) const noexcept;\
+      R (EMOCK_API *pf)(const CLS* DECL_REST_ARGS(n));\
+      void* p;\
+    } u;\
+    u.pmf = api;\
+    u.p = SymbolRetriever::getMethodAddress(u.p, typeid(api), name);\
+    return EMOCK_NS::GlobalMockObject::instance.method\
+                 ( name\
+                 , u.p\
+                 , ApiHookHolderFactory::create<R EMOCK_API (const CLS* DECL_REST_ARGS(n))>(u.pf)\
+                 , true);\
+}
+
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(0)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(1)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(2)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(3)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(4)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(5)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(6)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(7)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(8)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(9)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(10)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(11)
+MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF(12)
+
+#undef MOCKAPI_CONST_NOEXCEPT_MEM_FUN_DEF
+
+#endif
+
 EMOCK_NS_END
 
 #endif

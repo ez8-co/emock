@@ -40,6 +40,7 @@ struct CallerMatcher : public Matcher
     void increaseInvoked(const Invocation& inv);
     void verify() ;
     std::string toString() const ;
+    std::string diagnose(const Invocation& inv) const ;
 
 private:
 	std::string nameOfCaller;

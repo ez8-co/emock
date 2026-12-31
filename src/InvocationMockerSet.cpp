@@ -120,6 +120,23 @@ InvocationMockerSet::toString() const
 }
 
 //////////////////////////////////////////////////////////////
+std::string
+InvocationMockerSet::diagnose(const Invocation& inv) const
+{
+    oss_t oss;
+    unsigned int idx = 1;
+    for (ConstIterator i = mockers.begin(); i != mockers.end(); ++i, ++idx)
+    {
+        std::string d = (*i)->diagnose(inv);
+        if (!d.empty())
+        {
+            oss << "Expectation #" << idx << ":\n" << d;
+        }
+    }
+    return oss.str();
+}
+
+//////////////////////////////////////////////////////////////
 const Any& 
 InvocationMockerSet::invoke(const Invocation& inv
 				, SelfDescribe* &resultProvider)
