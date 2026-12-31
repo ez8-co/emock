@@ -1,7 +1,7 @@
 <p align="right"><a href="./README_en.md">English README</a> · <a href="https://emock-docs.vercel.app">Online Docs (EN / 中文)</a></p>
 
 <p align="center">
-  <img src="./doc/logo.svg" alt="EMOCK Logo" width="520" />
+  <img src="./doc/logo.png" alt="EMOCK Logo" width="440" />
 </p>
 
 <h3 align="center">一行宏非侵入式 Mock 任意 C/C++ 函数 · 5 字节 x64 短跳板 · 零外部依赖</h3>
@@ -355,22 +355,17 @@ emock::reset();  // 还原原函数（兼容 GlobalMockObject::reset()）
 
 - 欢迎使用EMOCK，并期待您的反馈！[创建issues](https://github.com/ez8-co/emock/issues/new)
 
-## 请我喝一杯咖啡
+## 引用 (Citation)
 
-<table style="text-align: center">
-   <tr>
-      <td width="33%">支付宝</td>
-      <td width="33%">微信</td>
-      <td width="33%">PayPal</td>
-   </tr>
-   <tr>
-      <td><a href="HTTPS://QR.ALIPAY.COM/FKX02095IUNLWM3PSPWD5A"><img src="https://img.shields.io/badge/donate-alipay-blue.svg" /></a></td>
-      <td><a href="http://ez8.co/wxpay.jpg"><img src="https://img.shields.io/badge/donate-wechat_pay-brightgreen.svg" /></a></td>
-      <td><a href="http://www.paypal.me/orcazhang"><img src="https://img.shields.io/badge/donate-paypal-yellow.svg" /></a></td>
-   </tr>
-   <tr>
-      <td><a href="HTTPS://QR.ALIPAY.COM/FKX02095IUNLWM3PSPWD5A"><img src="http://ez8.co/alipay.jpg" alt="支付宝二维码" align=center /></a></td>
-      <td><a href="http://ez8.co/wxpay.jpg"><img src="http://ez8.co/wxpay.jpg" alt="微信二维码" align=center /></td>
-      <td><a href="http://www.paypal.me/orcazhang"><img src="http://ez8.co/paypal.png" alt="PayPal二维码" align=center /></a></td>
-   </tr>
-</table>
+如果您在研究或工程实践中使用了 EMOCK，欢迎引用我们的技术论文：
+
+```bibtex
+@misc{zhang2026emock,
+  title     = {EMOCK: Non-Intrusive Cross-Platform C/C++ Mocking via 5-Byte Short-Jump Trampolines, Lazy Caller Matching, and Agent-Native Skill Design},
+  author    = {Zhang, Wei},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25835169},
+  url       = {https://doi.org/10.5281/zenodo.25835169}
+}
+```

@@ -1,7 +1,7 @@
 <p align="right"><a href="./README.md">简体中文</a> · <a href="https://emock-docs.vercel.app">Online Docs (EN / 中文)</a></p>
 
 <p align="center">
-  <img src="./doc/logo.svg" alt="EMOCK Logo" width="520" />
+  <img src="./doc/logo.png" alt="EMOCK Logo" width="440" />
 </p>
 
 <h3 align="center">Mock Any C/C++ Function with One Macro · 5-Byte x64 Trampolines · Zero Dependencies</h3>
@@ -338,17 +338,17 @@ emock::reset();  // Restore original functions (alias for GlobalMockObject::rese
 - Please feel free to use EMOCK.
 - Looking forward to your feeback.[create new issues](https://github.com/ez8-co/emock/issues/new).
 
-## Buy me a cup of ☕️ or 🍺
+## Citation
 
-<table style="text-align: center">
-   <tr>
-      <td width="33%"><a href="HTTPS://QR.ALIPAY.COM/FKX02095IUNLWM3PSPWD5A"><img src="https://img.shields.io/badge/donate-alipay-blue.svg" /></a></td>
-      <td width="33%"><a href="http://ez8.co/wxpay.jpg"><img src="https://img.shields.io/badge/donate-wechat_pay-brightgreen.svg" /></a></td>
-      <td width="33%"><a href="http://www.paypal.me/orcazhang"><img src="https://img.shields.io/badge/donate-paypal-yellow.svg" /></a></td>
-   </tr>
-   <tr>
-      <td><a href="HTTPS://QR.ALIPAY.COM/FKX02095IUNLWM3PSPWD5A"><img src="http://ez8.co/alipay.jpg" alt="alipay qrcode" align=center /></a></td>
-      <td><a href="http://ez8.co/wxpay.jpg"><img src="http://ez8.co/wxpay.jpg" alt="wechat pay qrcode" align=center /></a></td>
-      <td><a href="http://www.paypal.me/orcazhang"><img src="http://ez8.co/paypal.png" alt="PayPal qrcode" align=center /></a></td>
-   </tr>
-</table>
+If you use EMOCK in your research or engineering projects, please cite our technical preprint:
+
+```bibtex
+@misc{zhang2026emock,
+  title     = {EMOCK: Non-Intrusive Cross-Platform C/C++ Mocking via 5-Byte Short-Jump Trampolines, Lazy Caller Matching, and Agent-Native Skill Design},
+  author    = {Zhang, Wei},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25835169},
+  url       = {https://doi.org/10.5281/zenodo.25835169}
+}
+```

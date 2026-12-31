@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "EMOCK: Non-Intrusive Cross-Platform C/C++ Mocking via 5-Byte Short-Jump Trampolines, Lazy Caller Matching, and Agent-Native Skill Design"
+message: "If you use EMOCK in your research or engineering projects, please cite this work."
+type: software
+authors:
+  - family-names: "Zhang"
+    given-names: "Wei"
+doi: "10.5281/zenodo.25835169"
+url: "https://doi.org/10.5281/zenodo.25835169"
+repository-code: "https://github.com/ez8-co/emock"
+license: Apache-2.0
+year: 2026
