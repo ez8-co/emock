@@ -1,8 +1,26 @@
-[简体中文](./README.md)
+<p align="right"><a href="./README.md">简体中文</a> · <a href="https://emock-docs.vercel.app">Online Docs (EN / 中文)</a></p>
 
-# What is EMOCK?      [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![CI](https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg)](https://github.com/ez8-co/emock/actions/workflows/ci.yml)  [![Docs](https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat)](https://emock-docs.vercel.app)
+<p align="center">
+  <img src="./doc/logo.svg" alt="EMOCK Logo" width="520" />
+</p>
 
-> **Documentation Homepage:** [https://emock-docs.vercel.app](https://emock-docs.vercel.app) (English / 中文)
+<h3 align="center">Mock Any C/C++ Function with One Macro · 5-Byte x64 Trampolines · Zero Dependencies</h3>
+
+<p align="center">
+  <a href="https://github.com/ez8-co/emock/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat" alt="license" /></a>
+  <a href="https://github.com/ez8-co/emock/actions/workflows/ci.yml"><img src="https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://emock-docs.vercel.app"><img src="https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat" alt="Docs" /></a>
+  <a href="https://doi.org/10.5281/zenodo.25835169"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25835169-059669.svg?style=flat" alt="Zenodo DOI" /></a>
+</p>
+
+<p align="center">
+  <a href="https://emock-docs.vercel.app"><b>📖 Documentation</b></a> ·
+  <a href="./SKILL.md"><b>🤖 Coding-Agent Skill</b></a> ·
+  <a href="#documentation--manual"><b>⚡ DSL Cheat Sheet</b></a> ·
+  <a href="https://doi.org/10.5281/zenodo.25835169"><b>📄 Technical Preprint</b></a>
+</p>
+
+---
 
 - EMOCK is next generation easy-to-use C++ Mock Library based on mockcpp.
   - **[Easy to Use]** only one MACRO, without extra studies.
@@ -11,24 +29,24 @@
   - **[Fully Support]** support all kinds of functions.
   - **[No Intrusions]** no need to modify any source code.
 
-## Work-in-process features
-
-- :cow: reflection-like support: declaration free, support mocking invisible static global function & functions inside dynamic libraries.
-  - using dwarf technology under linux
-  - support `extern "C"` functions
-- support mocking functions with `throw` specifications
-- change default testing framework to gtest
-
 ## Recently supported
 
-- lazy stack-backtrace `.caller("func")` / `.caller("Class::method")` / `.caller("Class::*")` matcher with return-address caching
-- `emock::verify()` / `emock::reset()` shorthand (fully compatible with `GlobalMockObject::verify()` / `reset()`)
+- :rocket: **C++17+ `noexcept` support**: free (including variadic), member, and `const`-member `noexcept` function pointers
+- :cow: **Declaration-free reflection mocking**: `extern "C"` symbol lookup (`EMOCK("{int}c_func")`) and Linux ELF `SHT_SYMTAB` + `SHT_DYNSYM` (static/internal & stripped `.so` symbols)
+- :mag: **Constraint-mismatch auto-location & `[Auto-Fix]` hints**: automatically diagnoses missing implicit `this` shifts, `eq(const char*)` pointer-vs-content bugs (suggesting `smirror`), and `.caller()` mismatches
+- :white_check_mark: **GoogleTest default suite**: CMake `-DEMOCK_BUILD_TESTS=ON` auto-fetches GoogleTest v1.14.0 via `FetchContent` and registers CTest
+- :zap: **Lazy stack-backtrace `.caller(...)` matching**: zero overhead when unused, return-address caching, exact & wildcard (`"Class::*"`) matching
+- :sparkles: **`emock::verify()` / `emock::reset()` shorthand** (100% compatible with `GlobalMockObject::verify()` / `reset()`)
 - all-in-one `EMOCK` macro (no-need to do IoC for virtual member functions)
 - support mocking variadic function, e.g. `int test(int a, ...)`
 - support mocking overloaded member functions under Windows
 - reduce warning of getting address of virtual method under Linux
 - trampoline that extend `this` pointer as first argument for member functions under Windows
 - :clap: `near jump + trampoline` under x64 avoid unexcepted coverage by long jump
+
+## Roadmap
+- Native ARM64 / Apple Silicon trampoline patching
+- Pure DWARF `.debug_info` fallback for stripped static symbols without `.symtab`
 
 ## Feature matrix
 

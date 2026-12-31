@@ -24,81 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+      - name: Configure CMake (with GoogleTest suite)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DEMOCK_BUILD_TESTS=ON
 
-      - name: Build emock
+      - name: Build emock & emock_gtest
         run: cmake --build build --config ${{ matrix.build_type }} --parallel
 
-      - name: Setup MSVC (Windows)
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Smoke Test (Unix: emock::verify / reset / caller)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          cat << 'EOF' > smoke_test.cpp
-          #include <emock/emock.hpp>
-          #include <cassert>
-          #include <cstdio>
-
-          #define NOINLINE __attribute__((noinline))
-          NOINLINE int target_add(int a, int b) { return a + b; }
-          NOINLINE int caller_a(int x) { int r = target_add(x, 1); return r + 0; }
-          NOINLINE int caller_b(int x) { int r = target_add(x, 1); return r + 0; }
-
-          int main() {
-              EMOCK(target_add).expects(once()).with(eq(3), eq(4)).will(returnValue(42));
-              assert(target_add(3, 4) == 42);
-              emock::verify();
-              emock::reset();
-              assert(target_add(3, 4) == 7);
-
-              EMOCK(target_add).expects(once()).caller("caller_a").will(returnValue(101));
-              EMOCK(target_add).expects(once()).caller("caller_b").will(returnValue(202));
-              assert(caller_a(5) == 101);
-              assert(caller_b(5) == 202);
-              emock::verify();
-              emock::reset();
-              printf("EMOCK_CI_SMOKE_PASSED\n");
-              return 0;
-          }
-          EOF
-          c++ -std=c++11 -g -O0 -fno-inline -Iinclude smoke_test.cpp build/src/libemock.a -ldl -rdynamic -o smoke_test || \
-          c++ -std=c++11 -g -O0 -fno-inline -Iinclude smoke_test.cpp build/src/libemock.a -o smoke_test
-          ./smoke_test
-
-      - name: Smoke Test (Windows MSVC: emock::verify / reset / caller)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          @'
-          #include <emock/emock.hpp>
-          #include <cassert>
-          #include <cstdio>
-
-          #define NOINLINE __declspec(noinline)
-          NOINLINE int target_add(int a, int b) { return a + b; }
-          NOINLINE int caller_a(int x) { int r = target_add(x, 1); return r + 0; }
-          NOINLINE int caller_b(int x) { int r = target_add(x, 1); return r + 0; }
-
-          int main() {
-              EMOCK(target_add).expects(once()).with(eq(3), eq(4)).will(returnValue(42));
-              assert(target_add(3, 4) == 42);
-              emock::verify();
-              emock::reset();
-              assert(target_add(3, 4) == 7);
-
-              EMOCK(target_add).expects(once()).caller("caller_a").will(returnValue(101));
-              EMOCK(target_add).expects(once()).caller("caller_b").will(returnValue(202));
-              assert(caller_a(5) == 101);
-              assert(caller_b(5) == 202);
-              emock::verify();
-              emock::reset();
-              printf("EMOCK_CI_SMOKE_PASSED\n");
-              return 0;
-          }
-          '@ | Set-Content -Encoding UTF8 smoke_test.cpp
-          cl /nologo /EHsc /Od /Ob0 /Zi /MD /vmg /DMSVC_VMG_ENABLED /DWIN64 /Iinclude smoke_test.cpp build\src\Release\emock.lib dbghelp.lib /Fe:smoke_test.exe /link /DEBUG
-          .\smoke_test.exe
+      - name: Run GoogleTest Suite (CTest)
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure

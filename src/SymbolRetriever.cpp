@@ -178,13 +178,26 @@ EMOCK_NS_START
         class DbgHelper
         {
         public:
-            DbgHelper() {
-                SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_UNDNAME);
-                SymInitialize(GetCurrentProcess(), NULL, TRUE);
+            DbgHelper() : m_initialized(false) {
+                SymSetOptions(SYMOPT_UNDNAME | SYMOPT_LOAD_LINES);
+                char exePath[MAX_PATH] = {0};
+                const char* searchPath = NULL;
+                if (GetModuleFileNameA(NULL, exePath, MAX_PATH) > 0) {
+                    char* slash = strrchr(exePath, '\\');
+                    if (slash) {
+                        *slash = '\0';
+                        searchPath = exePath;
+                    }
+                }
+                m_initialized = (SymInitialize(GetCurrentProcess(), searchPath, TRUE) != FALSE);
             }
             ~DbgHelper() {
-                SymCleanup(GetCurrentProcess());
+                if (m_initialized) {
+                    SymCleanup(GetCurrentProcess());
+                }
             }
+        private:
+            bool m_initialized;
         };
 
         static std::string toMangledPrefix(const char* symbolName) {

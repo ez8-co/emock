@@ -66,4 +66,5 @@ tests/ut/*.cpp
 # Local build & deployment folders
 build/
 build_audit/
+build_gtest/
 .vercel/

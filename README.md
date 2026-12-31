@@ -1,8 +1,26 @@
-[English README](./README_en.md)
+<p align="right"><a href="./README_en.md">English README</a> · <a href="https://emock-docs.vercel.app">Online Docs (EN / 中文)</a></p>
 
-# EMOCK     [![license](https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat)](https://github.com/ez8-co/emock/blob/master/LICENSE)  [![CI](https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg)](https://github.com/ez8-co/emock/actions/workflows/ci.yml)  [![Docs](https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat)](https://emock-docs.vercel.app)
+<p align="center">
+  <img src="./doc/logo.svg" alt="EMOCK Logo" width="520" />
+</p>
 
-> **文档主页 / Documentation:** [https://emock-docs.vercel.app](https://emock-docs.vercel.app)（支持中英文切换）
+<h3 align="center">一行宏非侵入式 Mock 任意 C/C++ 函数 · 5 字节 x64 短跳板 · 零外部依赖</h3>
+
+<p align="center">
+  <a href="https://github.com/ez8-co/emock/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202-brightgreen.svg?style=flat" alt="license" /></a>
+  <a href="https://github.com/ez8-co/emock/actions/workflows/ci.yml"><img src="https://github.com/ez8-co/emock/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://emock-docs.vercel.app"><img src="https://img.shields.io/badge/docs-emock--docs.vercel.app-2563eb.svg?style=flat" alt="Docs" /></a>
+  <a href="https://doi.org/10.5281/zenodo.25835169"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25835169-059669.svg?style=flat" alt="Zenodo DOI" /></a>
+</p>
+
+<p align="center">
+  <a href="https://emock-docs.vercel.app"><b>📖 文档主页</b></a> ·
+  <a href="./SKILL.md"><b>🤖 Coding-Agent Skill</b></a> ·
+  <a href="#使用手册"><b>⚡ DSL 语法速览</b></a> ·
+  <a href="https://doi.org/10.5281/zenodo.25835169"><b>📄 技术论文</b></a>
+</p>
+
+---
 
 - EMOCK是基于mockcpp核心改进的下一代C/C++跨平台mock库
   - **【使用简单】** 学习成本低，仅一个宏
@@ -11,23 +29,24 @@
   - **【完全支持】** 支持mock所有类型的函数
   - **【非侵入设计】** 不需要调整任何待测代码
 
-## 正在开发
-  - :cow: 类似反射功能支持，无需声明即可mock（支持不可见的静态全局函数和动态库内部函数）
-    - linux下改用dwarf实现
-    - 支持C语言声明的函数
-  - 支持mock带有异常约束的函数
-  - 默认单元测试框架改用gtest
-
 ## 最新支持
 
-- 支持基于惰性栈回溯 + 地址缓存的 `.caller("func")` / `.caller("Class::method")` / `.caller("Class::*")` 调用方匹配
-- 新增 `emock::verify()` / `emock::reset()` 简洁接口（完全兼容旧版 `GlobalMockObject::verify()` / `reset()`）
+- :rocket: **C++17+ `noexcept` 函数支持**：完整支持自由函数（含变参）、普通成员函数与 `const` 成员函数的 `noexcept` 异常约束
+- :cow: **反射式符号 Mock 增强**：支持 `extern "C"` 函数无声明 Mock（`EMOCK("{int}c_func")`）与 Linux ELF `SHT_SYMTAB` + `SHT_DYNSYM`（静态内部函数及 stripped `.so`）
+- :mag: **约束失败自动定位与 `[Auto-Fix]` 修正提示**：自动识别非静态成员漏写 `this`（提示 `.with(any(), ...)`）、`eq(const char*)` 误比指针地址（提示 `smirror`）及 `.caller()` 失配原因
+- :white_check_mark: **默认单测框架升级为 GoogleTest**：CMake `-DEMOCK_BUILD_TESTS=ON` 自动通过 `FetchContent` 拉取 GTest 并接入 CTest
+- :zap: **惰性栈回溯 `.caller(...)` 匹配**：零常态开销 + 返回地址缓存，支持 `.caller("func")` / `.caller("Class::method")` / `.caller("Class::*")`
+- :sparkles: **简洁生命周期接口**：新增 `emock::verify()` / `emock::reset()`（100% 兼容旧版 `GlobalMockObject::verify()` / `reset()`）
 - 统一的`EMOCK`宏（测试虚函数，不再需要用户添加控制反转支持）
 - 支持mock可变参数函数，例如：`int test(int a, ...)`
 - 支持mock重载的成员函数（Windows系统）
 - 解决老的获取成员函数方法会有警告问题（Linux系统）
 - 使用蹦床使得this指针可见（Windows系统）
 - :clap: 使用短跳+蹦床的方法解决x64下非期望覆盖较小函数的问题
+
+## 路线图
+- Apple Silicon / Linux ARM64 16 字节跳板指令编码支持
+- Linux 无 `.symtab` 场景下的纯 DWARF `.debug_info` 符号回退解析
 
 ## 特性矩阵
 

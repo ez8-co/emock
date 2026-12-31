@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" role="img" aria-label="EMOCK Logo">
+  <defs>
+    <linearGradient id="emockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="chipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <!-- Emblem: 5-Byte Short-Jump Trampoline Shield -->
+  <rect x="20" y="20" width="120" height="120" rx="26" fill="url(#chipGrad)" stroke="url(#emockGrad)" stroke-width="4"/>
+  <!-- Stylized E + Trampoline Jump Arc -->
+  <path d="M52 50 H108 M52 80 H96 M52 110 H108 M52 50 V110" stroke="#f8fafc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M96 80 C112 80, 114 54, 124 54" stroke="#10b981" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <polygon points="122,47 132,54 122,61" fill="#10b981"/>
+  <!-- 5B badge -->
+  <rect x="94" y="106" width="38" height="20" rx="6" fill="url(#emockGrad)"/>
+  <text x="113" y="120" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#ffffff">5B</text>
+
+  <!-- Wordmark -->
+  <text x="168" y="88" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="62" font-weight="900" letter-spacing="-2" fill="url(#emockGrad)">EMOCK</text>
+  <text x="171" y="120" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="600" fill="#64748b">Non-Intrusive C/C++ Mocking · 5-Byte x64 Trampolines</text>
+</svg>
