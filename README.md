@@ -31,6 +31,8 @@
 
 ## 最新支持
 
+- :earth_asia: **全主流 CPU 架构支持**：完整支持 **x86 / x86_64、ARM64 (Apple Silicon / Linux ARM64)、ARM32 (ARM/Thumb-2)、RISC-V (RV64/RV32)、LoongArch (LA64/LA32)、MIPS (MIPS64/MIPS32)**，W^X 安全跳板页 + Android/musl `_Unwind_Backtrace` 兼容
+- :shield: **Windows 增量链接（ILT）安全跳转追踪**：自动追踪 x86/x64 `E9`/`EB` 跳转链，避免 MSVC Debug 增量链接下覆盖相邻函数跳转表
 - :rocket: **C++17+ `noexcept` 函数支持**：完整支持自由函数（含变参）、普通成员函数与 `const` 成员函数的 `noexcept` 异常约束
 - :cow: **反射式符号 Mock 增强**：支持 `extern "C"` 函数无声明 Mock（`EMOCK("{int}c_func")`）与 Linux ELF `SHT_SYMTAB` + `SHT_DYNSYM`（静态内部函数及 stripped `.so`）
 - :mag: **约束失败自动定位与 `[Auto-Fix]` 修正提示**：自动识别非静态成员漏写 `this`（提示 `.with(any(), ...)`）、`eq(const char*)` 误比指针地址（提示 `smirror`）及 `.caller()` 失配原因
@@ -45,7 +47,6 @@
 - :clap: 使用短跳+蹦床的方法解决x64下非期望覆盖较小函数的问题
 
 ## 路线图
-- Apple Silicon / Linux ARM64 16 字节跳板指令编码支持
 - Linux 无 `.symtab` 场景下的纯 DWARF `.debug_info` 符号回退解析
 
 ## 特性矩阵

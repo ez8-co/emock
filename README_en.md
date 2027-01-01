@@ -31,6 +31,8 @@
 
 ## Recently supported
 
+- :earth_asia: **Multi-architecture ISA support**: **x86 / x86_64, ARM64 (Apple Silicon & Linux ARM64), ARM32 (ARM/Thumb-2), RISC-V (RV64/RV32), LoongArch (LA64/LA32), and MIPS (MIPS64/MIPS32)** with W^X-safe trampoline pages and Android/musl `_Unwind_Backtrace` support
+- :shield: **MSVC Incremental Linking (ILT) jump-chain tracing**: safely resolves `E9`/`EB` thunk chains on x86/x64 so patching never corrupts adjacent 5-byte ILT stubs
 - :rocket: **C++17+ `noexcept` support**: free (including variadic), member, and `const`-member `noexcept` function pointers
 - :cow: **Declaration-free reflection mocking**: `extern "C"` symbol lookup (`EMOCK("{int}c_func")`) and Linux ELF `SHT_SYMTAB` + `SHT_DYNSYM` (static/internal & stripped `.so` symbols)
 - :mag: **Constraint-mismatch auto-location & `[Auto-Fix]` hints**: automatically diagnoses missing implicit `this` shifts, `eq(const char*)` pointer-vs-content bugs (suggesting `smirror`), and `.caller()` mismatches
@@ -45,7 +47,6 @@
 - :clap: `near jump + trampoline` under x64 avoid unexcepted coverage by long jump
 
 ## Roadmap
-- Native ARM64 / Apple Silicon trampoline patching
 - Pure DWARF `.debug_info` fallback for stripped static symbols without `.symtab`
 
 ## Feature matrix

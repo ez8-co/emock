@@ -41,7 +41,11 @@
 	#include <unistd.h>
 	#include <cassert>
 	#include <stdio.h>
-	#include <execinfo.h>
+    #if defined(__APPLE__) || defined(__GLIBC__)
+	    #include <execinfo.h>
+    #else
+	    #include <unwind.h>
+    #endif
 	#include <dlfcn.h>
     #if __APPLE__
         #include <mach-o/dyld.h>
@@ -770,9 +774,36 @@ EMOCK_NS_START
         return NULL;
     }
 
+#if !defined(__APPLE__) && !defined(__GLIBC__)
+    namespace {
+        struct UnwindBacktraceState {
+            void** current;
+            void** end;
+        };
+
+        _Unwind_Reason_Code emockUnwindCallback(struct _Unwind_Context* context, void* arg) {
+            UnwindBacktraceState* state = static_cast<UnwindBacktraceState*>(arg);
+            uintptr_t pc = _Unwind_GetIP(context);
+            if (pc) {
+                if (state->current == state->end) {
+                    return _URC_END_OF_STACK;
+                }
+                *state->current++ = reinterpret_cast<void*>(pc);
+            }
+            return _URC_NO_REASON;
+        }
+    }
+#endif
+
     std::string SymbolRetriever::getCallerName() {
         void* frames[32] = {0};
+#if defined(__APPLE__) || defined(__GLIBC__)
         int captured = backtrace(frames, 32);
+#else
+        UnwindBacktraceState state = { frames, frames + 32 };
+        _Unwind_Backtrace(emockUnwindCallback, &state);
+        int captured = static_cast<int>(state.current - frames);
+#endif
         if (captured <= 0) {
             return "";
         }

@@ -46,21 +46,69 @@
 #endif
 
 
-#if  ( defined (__LP64__) \
-    || defined (__64BIT__) \
-    || defined (_LP64) \
-    || ((defined(__WORDSIZE)) && (__WORDSIZE == 64)) \
-	|| defined(WIN64))
-
-#define BUILD_FOR_X64 1
-#define BUILD_FOR_X86 0
-
-#else	
-
-#define BUILD_FOR_X64 0
-#define BUILD_FOR_X86 1
-
+#if defined(__x86_64__) || defined(_M_X64) || defined(_M_AMD64)
+# define EMOCK_ARCH_X64 1
+#else
+# define EMOCK_ARCH_X64 0
 #endif
+
+#if defined(__i386__) || defined(_M_IX86)
+# define EMOCK_ARCH_X86 1
+#else
+# define EMOCK_ARCH_X86 0
+#endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+# define EMOCK_ARCH_ARM64 1
+#else
+# define EMOCK_ARCH_ARM64 0
+#endif
+
+#if (defined(__arm__) || defined(_M_ARM)) && !EMOCK_ARCH_ARM64
+# define EMOCK_ARCH_ARM32 1
+#else
+# define EMOCK_ARCH_ARM32 0
+#endif
+
+#if defined(__riscv) && defined(__riscv_xlen) && (__riscv_xlen == 64)
+# define EMOCK_ARCH_RISCV64 1
+#else
+# define EMOCK_ARCH_RISCV64 0
+#endif
+
+#if defined(__riscv) && defined(__riscv_xlen) && (__riscv_xlen == 32)
+# define EMOCK_ARCH_RISCV32 1
+#else
+# define EMOCK_ARCH_RISCV32 0
+#endif
+
+#if defined(__loongarch64) || (defined(__loongarch_grlen) && (__loongarch_grlen == 64))
+# define EMOCK_ARCH_LOONGARCH64 1
+#else
+# define EMOCK_ARCH_LOONGARCH64 0
+#endif
+
+#if defined(__loongarch__) && !EMOCK_ARCH_LOONGARCH64
+# define EMOCK_ARCH_LOONGARCH32 1
+#else
+# define EMOCK_ARCH_LOONGARCH32 0
+#endif
+
+#if defined(__mips64) || (defined(__mips__) && defined(_MIPS_SZPTR) && (_MIPS_SZPTR == 64))
+# define EMOCK_ARCH_MIPS64 1
+#else
+# define EMOCK_ARCH_MIPS64 0
+#endif
+
+#if defined(__mips__) && !EMOCK_ARCH_MIPS64
+# define EMOCK_ARCH_MIPS32 1
+#else
+# define EMOCK_ARCH_MIPS32 0
+#endif
+
+// Legacy macros kept for backwards compatibility
+#define BUILD_FOR_X64 EMOCK_ARCH_X64
+#define BUILD_FOR_X86 EMOCK_ARCH_X86
 
 #endif // __EMOCK_H
 
