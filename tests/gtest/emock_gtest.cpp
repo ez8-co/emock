@@ -104,3 +104,91 @@ TEST_F(EmockSuite, ConstraintMismatchAutoDiagnostics) {
     }
     EXPECT_TRUE(caught);
 }
+
+EMOCK_TEST_NOINLINE int chain_target(int x) { return x; }
+static int chain_stub_a(int x) { return x + 10; }
+static int chain_stub_b(int x) { return x + 20; }
+
+TEST_F(EmockSuite, WillThenInvokeChaining) {
+    EMOCK(chain_target)
+        .stubs()
+        .will(invoke(chain_stub_a))
+        .then(invoke(chain_stub_b));
+
+    EXPECT_EQ(chain_target(1), 11);
+    EXPECT_EQ(chain_target(1), 21);
+    EXPECT_EQ(chain_target(1), 21);
+    emock::verify();
+}
+
+EMOCK_TEST_NOINLINE double double_target(double x) { return x; }
+
+TEST_F(EmockSuite, FloatEqualityConstraint) {
+    EMOCK(double_target)
+        .expects(once())
+        .with(eq(3.5))
+        .will(returnValue(7.0));
+    EXPECT_DOUBLE_EQ(double_target(3.5), 7.0);
+    emock::verify();
+}
+
+struct OverloadTarget {
+    EMOCK_TEST_NOINLINE static int sfunc(int x) { return x + 1; }
+    EMOCK_TEST_NOINLINE static double sfunc(double x) { return x + 1.0; }
+    EMOCK_TEST_NOINLINE virtual int vbar(int x) { return x + 2; }
+    EMOCK_TEST_NOINLINE virtual double vbar(double x) { return x + 2.0; }
+    virtual ~OverloadTarget() {}
+};
+
+TEST_F(EmockSuite, OverloadStaticAndVirtualMethods) {
+    EMOCK((int (*)(int))&OverloadTarget::sfunc)
+        .stubs()
+        .will(returnValue(100));
+    EXPECT_EQ(OverloadTarget::sfunc(0), 100);
+    emock::verify();
+
+    EMOCK((double (*)(double))&OverloadTarget::sfunc)
+        .stubs()
+        .will(returnValue(101.0));
+    EXPECT_DOUBLE_EQ(OverloadTarget::sfunc(0.0), 101.0);
+    emock::verify();
+
+    OverloadTarget target;
+    EMOCK(static_cast<int (OverloadTarget::*)(int)>(&OverloadTarget::vbar))
+        .stubs()
+        .will(returnValue(200));
+    EXPECT_EQ(target.vbar(0), 200);
+    emock::verify();
+
+    EMOCK(static_cast<double (OverloadTarget::*)(double)>(&OverloadTarget::vbar))
+        .stubs()
+        .will(returnValue(201.0));
+    EXPECT_DOUBLE_EQ(target.vbar(0.0), 201.0);
+    emock::verify();
+}
+
+struct MultiMemberTarget {
+    EMOCK_TEST_NOINLINE void bar1(int) {}
+    EMOCK_TEST_NOINLINE int bar3() { return 0; }
+};
+
+static int g_bar1_called = 0;
+static void EMOCK_API mock_bar1_fn(MultiMemberTarget*, int v) {
+    g_bar1_called = v;
+}
+
+TEST_F(EmockSuite, MultipleMemberMocksInSingleTest) {
+    g_bar1_called = 0;
+    MultiMemberTarget foo;
+    EMOCK(&MultiMemberTarget::bar1)
+        .stubs()
+        .will(invoke(mock_bar1_fn));
+    EMOCK(&MultiMemberTarget::bar3)
+        .stubs()
+        .will(returnValue(1));
+
+    foo.bar1(42);
+    EXPECT_EQ(g_bar1_called, 42);
+    EXPECT_EQ(foo.bar3(), 1);
+    emock::verify();
+}

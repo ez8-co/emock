@@ -42,7 +42,14 @@ struct IsEqual : public Constraint
     bool eval(const RefAny& val) const
     {
       if(!any_castable<T>(val)) return false;
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfloat-equal"
+#endif
       return any_cast<T>(val) == expectedValue;
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
     }
 
     std::string toString() const

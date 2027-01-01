@@ -29,13 +29,14 @@ EMOCK_NS_START
 struct ProcStubBaseImpl
 {
     ProcStubBaseImpl(const std::string& name, void* addr)
-       : procName(name), address(addr)
+       : procName(name), address(addr), hasBeenInvoked(false)
     {}
     
     std::string describeSelf() const ;
 
     std::string procName;
     void* address;
+    bool hasBeenInvoked;
 };
 
 ///////////////////////////////////////////////////////////////
@@ -52,7 +53,13 @@ ProcStubBase::~ProcStubBase()
 ///////////////////////////////////////////////////////////////
 bool ProcStubBase::isCompleted() const
 {
-    return true;
+    return This->hasBeenInvoked;
+}
+
+///////////////////////////////////////////////////////////////
+void ProcStubBase::markInvoked()
+{
+    This->hasBeenInvoked = true;
 }
 
 ///////////////////////////////////////////////////////////////

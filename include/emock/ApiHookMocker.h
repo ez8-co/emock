@@ -101,6 +101,7 @@ inline InvocationMockBuilderGetter mockAPI<const char>(const std::string&, const
     else RT_BRANCH(long double)
     else EMOCK_REPORT_FAILURE(std::string("Unsupported return type {").append(returnType.c_str()).append("}, use EMOCKX(")
       .append(returnType.c_str()).append(", \"").append(m.c_str()).append("\") instead.").c_str());
+    return mockAPI<void(*)()>(m.c_str());
 }
 
 #undef INTERGRAL_RT_BRANCH

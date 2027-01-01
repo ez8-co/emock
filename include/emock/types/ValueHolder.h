@@ -46,17 +46,17 @@ Constraint* constraint(const T& value)
     return new IsEqual<T>(value);
 }
 
-Constraint* constraint(Constraint* c)
+inline Constraint* constraint(Constraint* c)
 {
     return c == 0 ? any() : c;
 }
 
-Constraint* constraint(const Constraint* c)
+inline Constraint* constraint(const Constraint* c)
 {
     return constraint(const_cast<Constraint*>(c));
 }
 
-Constraint* constraint(const Void& v)
+inline Constraint* constraint(const Void& v)
 {
     return any();
 }

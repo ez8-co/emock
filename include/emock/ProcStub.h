@@ -48,6 +48,10 @@ struct ProcStubBase : public Stub
     bool isCompleted() const;
 
     std::string toString() const;
+
+protected:
+
+    void markInvoked();
     
 private:
 
@@ -85,6 +89,7 @@ struct ProcStub<R CallingConvention (DECL_ARGS(n))> : public ProcStubBase \
     { \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
+        markInvoked(); \
         result = func(DECL_PARAMS(n)); \
         return result; \
     } \
@@ -109,6 +114,7 @@ struct ProcStub<void CallingConvention (DECL_ARGS(n))> : public ProcStubBase \
     { \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
+        markInvoked(); \
         func(DECL_PARAMS(n)); \
         return getVoidAny(); \
     } \
@@ -153,6 +159,7 @@ struct ProcStub<R (DECL_VARDIC_ARGS(n) ...)> : public ProcStubBase \
     { \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
+        markInvoked(); \
         result = func(DECL_PARAMS(n)); \
         return result; \
     } \
@@ -177,6 +184,7 @@ struct ProcStub<void (DECL_VARDIC_ARGS(n) ...)> : public ProcStubBase \
     { \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
+        markInvoked(); \
         func(DECL_PARAMS(n)); \
         return getVoidAny(); \
     } \
