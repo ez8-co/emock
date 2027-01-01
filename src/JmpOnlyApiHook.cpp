@@ -27,56 +27,11 @@
 #include "JmpOnlyApiHook.h"
 #include "JmpCode.h"
 #include "CodeModifier.h"
+#include <emock/ApiHookTargetResolver.h>
 
 EMOCK_NS_START
 
 namespace {
-
-inline const void* resolveHookTarget(const void* api)
-{
-   if (!api)
-   {
-      return api;
-   }
-#if EMOCK_ARCH_X64 || EMOCK_ARCH_X86
-   // Follow MSVC Incremental Linking Table (ILT) / relative jump thunks (E9 rel32 / EB rel8)
-   // so patching the real function body never overwrites adjacent 5-byte ILT entries.
-   const unsigned char* code = static_cast<const unsigned char*>(api);
-   const unsigned int kMaxJmpChainDepth = 16;
-   for (unsigned int depth = 0; depth < kMaxJmpChainDepth; ++depth)
-   {
-      if (code[0] == 0xE9)
-      {
-         int32_t offset = 0;
-         ::memcpy(&offset, code + 1, sizeof(offset));
-         const unsigned char* next = code + 5 + offset;
-         if (next == code)
-         {
-            break;
-         }
-         code = next;
-      }
-      else if (code[0] == 0xEB)
-      {
-         int8_t offset = 0;
-         ::memcpy(&offset, code + 1, sizeof(offset));
-         const unsigned char* next = code + 2 + offset;
-         if (next == code)
-         {
-            break;
-         }
-         code = next;
-      }
-      else
-      {
-         break;
-      }
-   }
-   return code;
-#else
-   return api;
-#endif
-}
 
 inline const void* codeWriteAddress(const void* api)
 {
@@ -98,7 +53,7 @@ struct JmpOnlyApiHookImpl
               ( const void* api
               , const void* trampoline
               , const void* stub)
-		: m_resolvedApi(resolveHookTarget(api))
+		: m_resolvedApi(ApiHookTargetResolver(api).getTarget())
         , m_jmpCode(m_resolvedApi, trampoline, stub)
         , m_originalData(0)
         , m_api(codeWriteAddress(m_resolvedApi))
