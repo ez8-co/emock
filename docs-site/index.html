@@ -78,8 +78,8 @@
           <img src="logo.png" alt="EMOCK Logo" style="height: 54px; width: auto; margin-bottom: 12px; display: block; border-radius: 6px;" />
           <div class="hero-pills">
             <span class="pill green"><span data-lang="en">Zero IoC Refactoring</span><span data-lang="zh">零代码侵入 · 无需改虚函数</span></span>
-            <span class="pill blue">Windows · Linux · macOS</span>
-            <span class="pill"><span data-lang="en">5-Byte x64 Short Jump</span><span data-lang="zh">x64 5 字节短跳</span></span>
+            <span class="pill blue">x86/x64 · ARM64/32 · RISC-V · LoongArch · MIPS</span>
+            <span class="pill"><span data-lang="en">4/5-Byte Short Jump · W^X Safe</span><span data-lang="zh">4/5 字节短跳 · W^X 安全跳板</span></span>
             <span class="pill">Apache-2.0</span>
           </div>
           <h1>
@@ -89,13 +89,12 @@
           <p>
             <span data-lang="en">
               <strong>EMOCK</strong> is a zero-dependency, non-intrusive C/C++ mocking framework (evolved from <code>mockcpp</code>)
-              supporting global, C API, variadic, template, static, non-virtual, virtual, private (via symbol string), and overloaded
-              member functions through near-allocated <code>±2 GiB</code> trampolines and exact 5-byte relative jumps.
+              supporting global, C API, variadic, template, <code>noexcept</code>, static, non-virtual, virtual, private (via symbol string), and overloaded
+              member functions across <strong>Windows, Linux, macOS (Intel &amp; Apple Silicon), and Android/musl</strong> via near-allocated W^X-safe trampolines and MSVC ILT jump-chain tracing.
             </span>
             <span data-lang="zh">
               <strong>EMOCK</strong> 是一个零第三方依赖、非侵入式的 C/C++ Mock 框架（基于 <code>mockcpp</code> 演进），
-              通过 <code>±2 GiB</code> 就近可执行跳板与精确 5 字节相对跳转，原生支持全局函数、C API、变参函数、模板函数、
-              静态函数、普通成员函数、虚函数、重载函数以及按符号名匹配的私有函数。
+              通过 W^X 安全就近跳板、4/5 字节短跳与 MSVC 增量链接（ILT）跳转链追踪，在 <strong>Windows、Linux、macOS（Intel / Apple Silicon）与 Android/musl</strong> 全架构上原生支持全局函数、C API、变参、模板、<code>noexcept</code>、静态、普通成员、虚函数、重载函数以及按符号名匹配的私有函数。
             </span>
           </p>
           <div class="hero-cta">
@@ -134,8 +133,9 @@
         <div class="code-wrap">
           <div class="code-bar"><span>bash / powershell</span><button class="copy-btn" type="button">Copy</button></div>
           <pre><code>git clone https://github.com/ez8-co/emock.git
-cmake -S emock -B emock/build -DCMAKE_BUILD_TYPE=Release
-cmake --build emock/build --config Release --parallel</code></pre>
+cmake -S emock -B emock/build -DCMAKE_BUILD_TYPE=Release -DEMOCK_BUILD_TESTS=ON
+cmake --build emock/build --config Release --parallel
+ctest --test-dir emock/build -C Release --output-on-failure</code></pre>
         </div>
 
         <h3 id="install-cmake"><span data-lang="en">Linking EMOCK in Your Test Target</span><span data-lang="zh">在测试工程中接入 CMake</span></h3>
@@ -759,22 +759,42 @@ cmake -S emock -B build -DEMOCK_XUNIT=cpputest -DEMOCK_XUNIT_HOME=/path/to/cpput
 
       <!-- ARCHITECTURE & OVERHEAD -->
       <section id="architecture">
-        <h2><span data-lang="en">5-Byte Short-Jump Architecture &amp; Overhead</span><span data-lang="zh">5 字节短跳板架构与实测开销</span></h2>
+        <h2><span data-lang="en">Multi-Architecture Short-Jump Engine &amp; Overhead</span><span data-lang="zh">多架构短跳板引擎与实测开销</span></h2>
         <p>
           <span data-lang="en">
             Classic x64 hooking frameworks overwrite <strong>14 bytes</strong> at function entry (<code>FF 25 00 00 00 00 &lt;abs64&gt;</code>),
             which can spill into an adjacent function when mocking small 6–12 byte getters or thunks.
-            <strong>EMOCK</strong> allocates an executable trampoline page within signed 32-bit relative-jump range (<code>±2 GiB</code>)
-            of the target and patches <strong>only 5 bytes</strong> (<code>E9 &lt;rel32&gt;</code>) — reducing the overwritten footprint by <strong>64.3%</strong>
-            and leaving bytes <code>[5..13]</code> completely untouched.
+            <strong>EMOCK</strong> allocates W^X-safe trampoline pages (written as <code>RW</code>, switched to <code>RX</code> with I-cache invalidation)
+            within short-branch range and patches only <strong>5 bytes on x86_64</strong> or <strong>4 bytes on ARM64 / RISC-V / LoongArch</strong>.
+            On x86/x64, EMOCK also safely traces <code>E9</code>/<code>EB</code> jump-thunk chains (up to 16 hops) so MSVC Incremental Linking (ILT) tables are never corrupted.
           </span>
           <span data-lang="zh">
             传统 x64 Hook 框架会在目标函数入口覆写 <strong>14 字节</strong>（<code>FF 25 00 00 00 00 &lt;abs64&gt;</code>），
             当目标函数本身只有 6–12 字节（例如短 getter 或 thunk）时，容易踩坏紧邻的下一个函数入口。
-            <strong>EMOCK</strong> 在目标地址 <code>±2 GiB</code> 范围内就近申请可执行跳板页，入口仅覆写 <strong>5 字节</strong>
-            （<code>E9 &lt;rel32&gt;</code>），覆写面积减少 <strong>64.3%</strong>，第 <code>[5..13]</code> 字节保持原样。
+            <strong>EMOCK</strong> 在短跳范围内申请 W^X 安全跳板页（先 <code>RW</code> 写入，再切换 <code>RX</code> 并刷新指令缓存），
+            入口仅覆写 <strong>x86_64 5 字节</strong> 或 <strong>ARM64 / RISC-V / LoongArch 4 字节</strong>；
+            同时在 x86/x64 下自动安全追踪 <code>E9</code>/<code>EB</code> 跳转链，避免破坏 MSVC 增量链接（ILT）存根表。
           </span>
         </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang="en">Architecture</span><span data-lang="zh">架构</span></th>
+              <th><span data-lang="en">Short Jump</span><span data-lang="zh">短跳</span></th>
+              <th><span data-lang="en">Long Jump / Trampoline</span><span data-lang="zh">长跳 / 跳板</span></th>
+              <th><span data-lang="en">CI Verification</span><span data-lang="zh">CI 验证</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>x86_64 / x86</strong></td><td>5 B (<code>E9 rel32</code>, ±2 GiB)</td><td>14 B (<code>FF 25 [rip+0]</code>)</td><td class="ok"><span data-lang="en">Native (Linux / macOS / Win)</span><span data-lang="zh">原生真机 (Linux / macOS / Win)</span></td></tr>
+            <tr><td><strong>ARM64 (AArch64)</strong></td><td>4 B (<code>B imm26</code>, ±128 MiB)</td><td>16 B (<code>LDR x16, #8; BR x16</code>)</td><td class="ok"><span data-lang="en">Native (Apple Silicon &amp; Linux ARM64)</span><span data-lang="zh">原生真机 (Apple Silicon &amp; Linux ARM64)</span></td></tr>
+            <tr><td><strong>ARM32 (ARM / Thumb-2)</strong></td><td>—</td><td>8 B ARM / 8–10 B Thumb-2</td><td class="ok">QEMU (<code>qemu-arm</code>)</td></tr>
+            <tr><td><strong>RISC-V (RV64 / RV32)</strong></td><td>4 B (<code>JAL x0</code>, ±1 MiB)</td><td>20 B RV64 / 16 B RV32</td><td class="ok">QEMU (<code>qemu-riscv64</code>)</td></tr>
+            <tr><td><strong>LoongArch (LA64 / LA32)</strong></td><td>4 B (<code>B offs26</code>, ±128 MiB)</td><td>20 B LA64 / 12 B LA32 (pure insns)</td><td class="ok"><span data-lang="en">Supported</span><span data-lang="zh">已支持</span></td></tr>
+            <tr><td><strong>MIPS (MIPS64 / MIPS32)</strong></td><td>—</td><td>32 B MIPS64 / 16 B MIPS32 (<code>$t9</code> PIC)</td><td class="ok">QEMU (<code>qemu-mips64el</code>)</td></tr>
+          </tbody>
+        </table>
 
         <table>
           <thead>

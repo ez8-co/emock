@@ -2,9 +2,10 @@
 (function () {
   const root = document.documentElement;
 
-  // 1. Language state (EN / ZH) with auto-detect + localStorage persistence
+  // 1. Language state (EN default, ZH optional) with URL query & localStorage persistence
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
   const savedLang = localStorage.getItem("emock-lang");
-  const defaultLang = savedLang || (navigator.language && navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+  const defaultLang = (urlLang === "zh" || urlLang === "en") ? urlLang : (savedLang === "zh" ? "zh" : "en");
   const setLang = (lang) => {
     root.setAttribute("data-lang", lang);
     root.setAttribute("lang", lang === "zh" ? "zh-CN" : "en");
