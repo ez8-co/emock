@@ -206,8 +206,10 @@ TEST_F(EmockSuite, CrossModuleSystemApiMock) {
         .will(returnValue(static_cast<DWORD>(123456)));
     EXPECT_EQ(GetTickCount(), static_cast<DWORD>(123456));
     emock::verify();
+#elif defined(__APPLE__)
+    GTEST_SKIP() << "macOS dyld_shared_cache system library pages are kernel-enforced read-only";
 #else
-    // getpid is imported via shared libc (PLT/GOT on ELF, __stubs on Mach-O)
+    // getpid is imported via shared libc (PLT/GOT on ELF)
     EMOCK(getpid)
         .expects(once())
         .will(returnValue(static_cast<pid_t>(42424)));
