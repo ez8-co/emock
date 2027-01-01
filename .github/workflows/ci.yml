@@ -38,29 +38,35 @@ jobs:
         run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
 
   cross-compile-and-qemu:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: riscv64
+            runner: ubuntu-latest
             pkg: g++-riscv64-linux-gnu qemu-user
             cxx: riscv64-linux-gnu-g++
             cc: riscv64-linux-gnu-gcc
             qemu: qemu-riscv64
             sysroot: /usr/riscv64-linux-gnu
           - arch: arm32
+            runner: ubuntu-latest
             pkg: g++-arm-linux-gnueabihf qemu-user
             cxx: arm-linux-gnueabihf-g++
             cc: arm-linux-gnueabihf-gcc
             qemu: qemu-arm
             sysroot: /usr/arm-linux-gnueabihf
           - arch: mips64el
+            runner: ubuntu-22.04
             pkg: g++-mips64el-linux-gnuabi64 qemu-user
             cxx: mips64el-linux-gnuabi64-g++
             cc: mips64el-linux-gnuabi64-gcc
             qemu: qemu-mips64el
             sysroot: /usr/mips64el-linux-gnuabi64
+
+    env:
+      QEMU_LD_PREFIX: ${{ matrix.sysroot }}
 
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +83,7 @@ jobs:
             -DCMAKE_SYSTEM_NAME=Linux \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="${{ matrix.qemu }}" \
             -DEMOCK_BUILD_TESTS=ON
           cmake --build build-${{ matrix.arch }} --parallel
 
