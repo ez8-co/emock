@@ -26,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure CMake (with GoogleTest suite)
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DEMOCK_BUILD_TESTS=ON
@@ -69,7 +69,7 @@ jobs:
       QEMU_LD_PREFIX: ${{ matrix.sysroot }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install cross-compiler & QEMU user-mode emulator
         run: |
