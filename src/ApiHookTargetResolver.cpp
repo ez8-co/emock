@@ -28,14 +28,35 @@
 
 USING_EMOCK_NS
 
+namespace {
+
+#if EMOCK_ARCH_X64 || EMOCK_ARCH_X86
+// Skip optional x86_64 CET endbr64 (F3 0F 1E FA) / endbr32 (F3 0F 1E FB) and REX.W/BND prefixes
+inline const unsigned char* skipJmpPrefixes(const unsigned char* code)
+{
+    if (code[0] == 0xF3 && code[1] == 0x0F && code[2] == 0x1E && (code[3] == 0xFA || code[3] == 0xFB))
+    {
+        code += 4;
+    }
+    if ((code[0] == 0x48 || code[0] == 0xF2) && code[1] == 0xFF && code[2] == 0x25)
+    {
+        code += 1;
+    }
+    return code;
+}
+#endif
+
+} // namespace
+
 ApiHookTargetResolver::JmpInstruction ApiHookTargetResolver::analyzeInstruction(const unsigned char* code)
 {
 #if EMOCK_ARCH_X64 || EMOCK_ARCH_X86
-    if (code[0] == 0xE9 || code[0] == 0xEB)
+    const unsigned char* p = skipJmpPrefixes(code);
+    if (p[0] == 0xE9 || p[0] == 0xEB)
     {
         return JmpRelative;
     }
-    if (code[0] == 0xFF && code[1] == 0x25)
+    if (p[0] == 0xFF && p[1] == 0x25)
     {
         return JmpAbsolute;
     }
@@ -56,14 +77,20 @@ const void* ApiHookTargetResolver::getChainTarget(const void* from, unsigned int
     const unsigned char* code = static_cast<const unsigned char*>(from);
     for (unsigned int depth = 0; depth < max_depth; ++depth)
     {
+        const unsigned char* p = skipJmpPrefixes(code);
         const unsigned char* next = code;
         switch (analyzeInstruction(code))
         {
         case JmpRelative:
-            next = resolveRelativeJump(code);
+            next = resolveRelativeJump(p);
             break;
         case JmpAbsolute:
-            next = resolveAbsoluteJump(code);
+            next = resolveAbsoluteJump(p);
+            // Guard against unresolved ELF lazy-binding PLT stubs where GOT points to the next instruction in PLT
+            if (next > code && static_cast<uintptr_t>(next - code) <= 16u)
+            {
+                return code;
+            }
             break;
         case JmpOther:
         default:

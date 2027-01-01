@@ -2,6 +2,11 @@
 #include <emock/emock.hpp>
 #include <stdexcept>
 #include <string>
+#ifdef _WIN32
+#include <Windows.h>
+#else
+#include <unistd.h>
+#endif
 
 #ifdef _MSC_VER
 #define EMOCK_TEST_NOINLINE __declspec(noinline)
@@ -191,4 +196,22 @@ TEST_F(EmockSuite, MultipleMemberMocksInSingleTest) {
     EXPECT_EQ(g_bar1_called, 42);
     EXPECT_EQ(foo.bar3(), 1);
     emock::verify();
+}
+
+TEST_F(EmockSuite, CrossModuleSystemApiMock) {
+#ifdef _WIN32
+    // GetTickCount is imported via cross-module FF 25 IAT thunk into kernel32.dll (>2GB away on x64)
+    EMOCK(GetTickCount)
+        .expects(once())
+        .will(returnValue(static_cast<DWORD>(123456)));
+    EXPECT_EQ(GetTickCount(), static_cast<DWORD>(123456));
+    emock::verify();
+#else
+    // getpid is imported via shared libc (PLT/GOT on ELF, __stubs on Mach-O)
+    EMOCK(getpid)
+        .expects(once())
+        .will(returnValue(static_cast<pid_t>(42424)));
+    EXPECT_EQ(getpid(), static_cast<pid_t>(42424));
+    emock::verify();
+#endif
 }

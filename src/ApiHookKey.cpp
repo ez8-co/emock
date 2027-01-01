@@ -24,6 +24,7 @@
 #include <emock/ApiHookKey.h>
 #include <emock/ApiHook.h>
 #include <emock/ApiHookHolder.h>
+#include <emock/ApiHookTargetResolver.h>
 #include "Trampoline.h"
 
 EMOCK_NS_START
@@ -34,9 +35,12 @@ ApiHookKey::ApiHookKey(const void* api, ApiHookHolder* holder, bool isMemFun)
    , hookHolder(holder)
 {
    void* apiHook = holder->getApiHook();
-   hook = new ApiHook(api, isMemFun
-    ? Trampoline::get4MemFunc(api, apiHook)
-    : Trampoline::get(api, apiHook), apiHook);
+   // Resolve ILT / IAT jump chains BEFORE allocating a near trampoline so cross-module
+   // FF 25 targets (e.g. Windows DLLs >2GB away) still get a 5-byte short-jump trampoline.
+   const void* resolvedApi = ApiHookTargetResolver(api).getTarget();
+   hook = new ApiHook(resolvedApi, isMemFun
+    ? Trampoline::get4MemFunc(resolvedApi, apiHook)
+    : Trampoline::get(resolvedApi, apiHook), apiHook);
 }
 
 ///////////////////////////////////////////////////////////
