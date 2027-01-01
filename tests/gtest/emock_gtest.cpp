@@ -217,3 +217,36 @@ TEST_F(EmockSuite, CrossModuleSystemApiMock) {
     emock::verify();
 #endif
 }
+
+struct NonCopyableStream {
+    std::string buf;
+    NonCopyableStream() = default;
+    NonCopyableStream(const NonCopyableStream&) = delete;
+    NonCopyableStream& operator=(const NonCopyableStream&) = delete;
+
+    EMOCK_TEST_NOINLINE NonCopyableStream& operator<<(const std::string& s) {
+        buf += s;
+        return *this;
+    }
+    EMOCK_TEST_NOINLINE NonCopyableStream& operator<<(int v) {
+        buf += std::to_string(v);
+        return *this;
+    }
+};
+
+static NonCopyableStream& EMOCK_API mock_stream_shift_str(NonCopyableStream* self, const std::string& s) {
+    self->buf += "[mock:" + s + "]";
+    return *self;
+}
+
+TEST_F(EmockSuite, NonCopyableReferenceReturnOperatorOverload) {
+    NonCopyableStream stream;
+    EMOCK((NonCopyableStream& (NonCopyableStream::*)(const std::string&))&NonCopyableStream::operator<<)
+        .expects(once())
+        .will(invoke(mock_stream_shift_str));
+
+    NonCopyableStream& ret = (stream << std::string("hello"));
+    EXPECT_EQ(&ret, &stream);
+    EXPECT_EQ(stream.buf, "[mock:hello]");
+    emock::verify();
+}

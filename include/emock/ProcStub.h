@@ -64,6 +64,34 @@ std::string getParameterMismatchString(int n
                 , const Invocation& inv);
 
 ////////////////////////////////////////////////////
+template <typename R>
+struct ProcStubResultAssigner
+{
+    static void assign(Any& result, R val)
+    {
+        result = val;
+    }
+};
+
+template <typename T>
+struct ProcStubResultAssigner<T&>
+{
+    static void assign(Any& result, T& val)
+    {
+        result = Any::fromRef(val);
+    }
+};
+
+template <typename T>
+struct ProcStubResultAssigner<const T&>
+{
+    static void assign(Any& result, const T& val)
+    {
+        result = Any::fromRef(val);
+    }
+};
+
+////////////////////////////////////////////////////
 #define EMOCK_CHECK_AND_ASSIGN_PARAMETER(N) \
         EMOCK_ASSERT_TRUE_MESSAGE( \
                     getParameterMismatchString(N, TypeString<MOCKP##N>::value(), inv) \
@@ -90,7 +118,7 @@ struct ProcStub<R CallingConvention (DECL_ARGS(n))> : public ProcStubBase \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
         markInvoked(); \
-        result = func(DECL_PARAMS(n)); \
+        ProcStubResultAssigner<R>::assign(result, func(DECL_PARAMS(n))); \
         return result; \
     } \
  \
@@ -160,7 +188,7 @@ struct ProcStub<R (DECL_VARDIC_ARGS(n) ...)> : public ProcStubBase \
         SIMPLE_REPEAT(n, EMOCK_CHECK_AND_ASSIGN_PARAMETER); \
  \
         markInvoked(); \
-        result = func(DECL_PARAMS(n)); \
+        ProcStubResultAssigner<R>::assign(result, func(DECL_PARAMS(n))); \
         return result; \
     } \
  \

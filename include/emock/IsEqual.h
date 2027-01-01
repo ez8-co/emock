@@ -46,7 +46,7 @@ struct IsEqual : public Constraint
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wfloat-equal"
 #endif
-      return any_cast<T>(val) == expectedValue;
+      return *any_cast<T>(&val) == expectedValue;
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic pop
 #endif

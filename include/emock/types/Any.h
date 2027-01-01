@@ -27,6 +27,7 @@
 #include <emock/types/AnyBase.h>
 
 #include <emock/types/ValueHolder.h>
+#include <emock/types/RefHolder.h>
 #include <emock/Void.h>
 
 EMOCK_NS_START
@@ -40,7 +41,20 @@ struct Any : public AnyBase
       : AnyBase(new ValueHolder<ValueType>(value))
    {}
 
+   template <typename ValueType>
+   static Any fromRef(const ValueType& value)
+   {
+      Any a;
+      Any(static_cast<PlaceHolder*>(new RefHolder<ValueType>(value))).swap(a);
+      return a;
+   }
+
    Any(const Any & other);
+
+private:
+   explicit Any(PlaceHolder* holder)
+      : AnyBase(holder)
+   {}
 
 public:
 
