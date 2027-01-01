@@ -105,15 +105,19 @@ body {
 .search-icon {
   position: absolute; left: 9px; font-size: 13px; color: var(--text-muted); pointer-events: none;
 }
-.lang-toggle {
-  display: inline-flex; align-items: center; border: 1px solid var(--border);
-  background: var(--bg-soft); border-radius: 7px; padding: 2px; gap: 2px;
+.lang-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
 }
-.lang-btn {
-  border: none; background: transparent; color: var(--text-muted);
-  font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 5px; cursor: pointer;
-}
-.lang-btn.active { background: var(--accent); color: #fff; }
+.lang-select:focus { border-color: var(--accent); }
 .btn-icon {
   border: 1px solid var(--border); background: var(--bg-soft); color: var(--text);
   border-radius: 7px; padding: 5px 10px; cursor: pointer; font-size: 12.5px; font-weight: 600;

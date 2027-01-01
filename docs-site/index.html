@@ -28,10 +28,15 @@
         <span class="search-icon">⌕</span>
         <input id="nav-search" class="search-input" type="search" placeholder="Filter docs..." />
       </div>
-      <div class="lang-toggle" role="group" aria-label="Language switch">
-        <button class="lang-btn active" data-set-lang="en" type="button">EN</button>
-        <button class="lang-btn" data-set-lang="zh" type="button">中文</button>
-      </div>
+      <select id="lang-select" class="lang-select" aria-label="Language switch">
+        <option value="en">🌐 English</option>
+        <option value="zh">简体中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+      </select>
       <button id="theme-toggle" class="btn-icon" type="button">Dark</button>
       <a class="top-link" href="https://github.com/ez8-co/emock" target="_blank" rel="noreferrer">GitHub ↗</a>
     </div>
@@ -852,6 +857,7 @@ cmake -S emock -B build -DEMOCK_XUNIT=cpputest -DEMOCK_XUNIT_HOME=/path/to/cpput
       <a class="toc-link" href="#architecture"><span data-lang="en">5-Byte Architecture</span><span data-lang="zh">5 字节跳板架构</span></a>
     </aside>
   </div>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

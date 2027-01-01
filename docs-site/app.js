@@ -1,37 +1,87 @@
-// EMOCK Documentation Site interactivity: EN/ZH i18n, theme toggle, sidebar search, copy buttons, tabs, 3-column scroll-spy
+// EMOCK Documentation Site interactivity: 7-language i18n (EN default, ZH/JA/KO/DE/FR/ES), theme toggle, sidebar search, copy buttons, tabs, 3-column scroll-spy
 (function () {
   const root = document.documentElement;
-
-  // 1. Language state (EN default, ZH optional) with URL query & localStorage persistence
-  const urlLang = new URLSearchParams(window.location.search).get("lang");
-  const savedLang = localStorage.getItem("emock-lang");
-  const defaultLang = (urlLang === "zh" || urlLang === "en") ? urlLang : (savedLang === "zh" ? "zh" : "en");
-  const setLang = (lang) => {
-    root.setAttribute("data-lang", lang);
-    root.setAttribute("lang", lang === "zh" ? "zh-CN" : "en");
-    localStorage.setItem("emock-lang", lang);
-    document.querySelectorAll(".lang-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.setLang === lang);
-    });
-    const search = document.getElementById("nav-search");
-    if (search) {
-      search.placeholder = lang === "zh" ? "筛选文档目录..." : "Filter docs...";
-    }
-    syncThemeLabel();
+  const SUPPORTED_LANGS = ["en", "zh", "ja", "ko", "de", "fr", "es"];
+  const HTML_LANG_MAP = {
+    en: "en",
+    zh: "zh-CN",
+    ja: "ja",
+    ko: "ko",
+    de: "de",
+    fr: "fr",
+    es: "es",
+  };
+  const UI_STRINGS = {
+    en: { title: "EMOCK Docs — Non-Intrusive C/C++ Mocking", search: "Filter docs...", dark: "Dark", light: "Light", copy: "Copy", copied: "Copied!", failed: "Failed" },
+    zh: { title: "EMOCK 文档 — 非侵入式 C/C++ Mock 框架", search: "筛选文档目录...", dark: "深色", light: "浅色", copy: "复制", copied: "已复制!", failed: "失败" },
+    ja: { title: "EMOCK ドキュメント — 非侵襲型 C/C++ モック", search: "ドキュメントを検索...", dark: "ダーク", light: "ライト", copy: "コピー", copied: "コピー済!", failed: "失敗" },
+    ko: { title: "EMOCK 문서 — 비침투적 C/C++ 모킹", search: "문서 필터...", dark: "다크", light: "라이트", copy: "복사", copied: "복사됨!", failed: "실패" },
+    de: { title: "EMOCK Docs — Nicht-invasives C/C++-Mocking", search: "Dokumentation filtern...", dark: "Dunkel", light: "Hell", copy: "Kopieren", copied: "Kopiert!", failed: "Fehler" },
+    fr: { title: "EMOCK Docs — Mocking C/C++ non intrusif", search: "Filtrer la doc...", dark: "Sombre", light: "Clair", copy: "Copier", copied: "Copié !", failed: "Échec" },
+    es: { title: "EMOCK Docs — Mocking C/C++ no intrusivo", search: "Filtrar docs...", dark: "Oscuro", light: "Claro", copy: "Copiar", copied: "¡Copiado!", failed: "Error" },
   };
 
-  // 2. Theme state (Light / Dark)
+  // Cache original English HTML and normalized lookup key for every [data-lang="en"] node
+  const enNodes = Array.from(document.querySelectorAll('span[data-lang="en"]')).map((el) => {
+    const orig = el.innerHTML;
+    const key = orig.trim().replace(/\s+/g, " ");
+    return { el, orig, key };
+  });
+
+  let currentLang = "en";
+
+  const syncThemeLabel = () => {
+    const toggle = document.getElementById("theme-toggle");
+    if (!toggle) return;
+    const dark = root.getAttribute("data-theme") === "dark";
+    const ui = UI_STRINGS[currentLang] || UI_STRINGS.en;
+    toggle.textContent = dark ? ui.light : ui.dark;
+  };
+
+  const syncCopyLabels = () => {
+    const ui = UI_STRINGS[currentLang] || UI_STRINGS.en;
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.textContent = ui.copy;
+    });
+  };
+
+  const setLang = (lang) => {
+    if (!SUPPORTED_LANGS.includes(lang)) lang = "en";
+    currentLang = lang;
+    localStorage.setItem("emock-lang", lang);
+
+    // Native CSS toggle handles "zh" vs "en"; JA/KO/DE/FR/ES reuse the visible "en" slots with dictionary substitution
+    root.setAttribute("data-lang", lang === "zh" ? "zh" : "en");
+    root.setAttribute("lang", HTML_LANG_MAP[lang] || "en");
+
+    if (lang === "en") {
+      enNodes.forEach(({ el, orig }) => {
+        if (el.innerHTML !== orig) el.innerHTML = orig;
+      });
+    } else if (lang !== "zh") {
+      const dict = (window.EMOCK_I18N && window.EMOCK_I18N[lang]) || {};
+      enNodes.forEach(({ el, orig, key }) => {
+        el.innerHTML = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : orig;
+      });
+    }
+
+    const select = document.getElementById("lang-select");
+    if (select && select.value !== lang) select.value = lang;
+
+    const ui = UI_STRINGS[lang] || UI_STRINGS.en;
+    document.title = ui.title;
+    const search = document.getElementById("nav-search");
+    if (search) search.placeholder = ui.search;
+
+    syncThemeLabel();
+    syncCopyLabels();
+  };
+
+  // 1. Theme state (Light / Dark)
   const savedTheme = localStorage.getItem("emock-theme");
   if (savedTheme) root.setAttribute("data-theme", savedTheme);
 
   const toggle = document.getElementById("theme-toggle");
-  const syncThemeLabel = () => {
-    if (!toggle) return;
-    const dark = root.getAttribute("data-theme") === "dark";
-    const zh = root.getAttribute("data-lang") === "zh";
-    toggle.textContent = zh ? (dark ? "浅色" : "深色") : (dark ? "Light" : "Dark");
-  };
-
   if (toggle) {
     toggle.addEventListener("click", () => {
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -41,22 +91,33 @@
     });
   }
 
-  document.querySelectorAll(".lang-btn").forEach((btn) => {
-    btn.addEventListener("click", () => setLang(btn.dataset.setLang));
-  });
-  setLang(defaultLang);
+  // 2. Language state (EN default; supports ?lang=... and localStorage)
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  const savedLang = localStorage.getItem("emock-lang");
+  const initialLang = SUPPORTED_LANGS.includes(urlLang)
+    ? urlLang
+    : (SUPPORTED_LANGS.includes(savedLang) ? savedLang : "en");
+
+  const langSelect = document.getElementById("lang-select");
+  if (langSelect) {
+    langSelect.addEventListener("change", (e) => setLang(e.target.value));
+  }
+  setLang(initialLang);
 
   // 3. Copy buttons
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const code = btn.closest(".code-wrap").querySelector("pre code").textContent;
-      const zh = root.getAttribute("data-lang") === "zh";
+      const ui = UI_STRINGS[currentLang] || UI_STRINGS.en;
       try {
         await navigator.clipboard.writeText(code);
-        btn.textContent = zh ? "已复制!" : "Copied!";
-        setTimeout(() => (btn.textContent = zh ? "复制" : "Copy"), 1400);
+        btn.textContent = ui.copied;
+        setTimeout(() => {
+          const curUi = UI_STRINGS[currentLang] || UI_STRINGS.en;
+          btn.textContent = curUi.copy;
+        }, 1400);
       } catch {
-        btn.textContent = zh ? "失败" : "Failed";
+        btn.textContent = ui.failed;
       }
     });
   });
